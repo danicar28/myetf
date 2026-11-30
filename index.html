@@ -112,6 +112,7 @@
             </div>
 
             <div class="flex items-center gap-2 sm:gap-2.5">
+                <span id="mkt-badge" class="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-medium rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap"></span>
                 <button type="button" id="btn-privacy" onclick="togglePrivacy()" title="Nascondi importi" class="p-2 rounded-xl border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700"><i data-lucide="eye" class="w-4 h-4"></i></button>
                 <button type="button" id="live-badge" onclick="toggleLive()" class="hidden items-center gap-1.5 px-2 py-1 text-[11px] font-medium rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer"></button>
                 <button id="btn-fetch-market" onclick="fetchMilanMarketData()" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-emerald-800 dark:text-emerald-200 bg-emerald-100 dark:bg-emerald-950/80 hover:bg-emerald-200 dark:hover:bg-emerald-900 border border-emerald-300 dark:border-emerald-800 rounded-xl transition-colors" title="Recupera da internet quotazioni Borsa di Milano (Prezzo, HIGH52, LOW52, Grafico 360gg)">
@@ -566,6 +567,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
             setPrivacyBtn();
+            renderMarketBadge(); setInterval(renderMarketBadge, 30000);
             applyViewMode();
             window.addEventListener('resize', applyViewMode);
             loadPortfolio();
@@ -621,6 +623,35 @@
         try { privacyOn = localStorage.getItem('etf_privacy') === '1'; } catch (e) {}
         const PRIV_MASK = '•••••';
         function fmtQty(v) { if (privacyOn) return '•••'; return Number(v || 0).toLocaleString('it-IT', { useGrouping: 'always', maximumFractionDigits: 4 }); }
+        function marketStatus(now) {
+            now = now || new Date();
+            const p = {};
+            new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hour12: false, weekday: 'short' })
+                .formatToParts(now).forEach(x => { p[x.type] = x.value; });
+            const y = +p.year, mo = +p.month, d = +p.day, mins = (+p.hour % 24) * 60 + +p.minute;
+            const wk = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(p.weekday);
+            // Pasqua (algoritmo gregoriano)
+            const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+            const h = (19 * a + b - dd - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+            const em = Math.floor((h + l - 7 * m + 114) / 31), ed = ((h + l - 7 * m + 114) % 31) + 1;
+            const easter = Date.UTC(y, em - 1, ed), today = Date.UTC(y, mo - 1, d);
+            const fixed = ['1-1', '5-1', '8-15', '12-24', '12-25', '12-26', '12-31'];
+            const holiday = fixed.includes(mo + '-' + d) || today === easter - 2 * 864e5 || today === easter + 864e5;
+            const OPEN = 9 * 60, CLOSE = 17 * 60 + 30;
+            if (wk > 4) return { open: false, why: 'weekend' };
+            if (holiday) return { open: false, why: 'festivo' };
+            if (mins < OPEN) return { open: false, why: 'pre' };
+            if (mins >= CLOSE) return { open: false, why: 'post' };
+            return { open: true, why: '' };
+        }
+        function renderMarketBadge() {
+            const el = document.getElementById('mkt-badge');
+            if (!el) return;
+            const st = marketStatus();
+            const next = { weekend: 'riapre lunedì alle 9:00', festivo: 'chiusa per festività', pre: 'apre alle 9:00', post: 'riapre alle 9:00 del prossimo giorno di borsa' }[st.why];
+            el.innerHTML = `<span class="inline-block w-2 h-2 rounded-full ${st.open ? 'bg-emerald-500' : 'bg-red-500'}"></span><span>${st.open ? 'Aperta' : 'Chiusa'}</span><span class="hidden sm:inline text-slate-400 dark:text-slate-500">9:00–17:30</span>`;
+            el.title = `Borsa Italiana (ETFplus), lun–ven 9:00–17:30 ora italiana. ${st.open ? 'Chiude alle 17:30.' : 'Ora chiusa: ' + next + '.'} I giorni festivi sono calcolati in automatico e potrebbero non includere chiusure straordinarie.`;
+        }
         function setPrivacyBtn() {
             const b = document.getElementById('btn-privacy');
             if (!b) return;
