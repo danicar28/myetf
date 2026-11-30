@@ -687,7 +687,7 @@
             return `<details ${compactOpen.has(item.id) ? 'open' : ''} ontoggle="toggleCompactOpen('${item.id}', this.open)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
                 <summary class="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none">
                     <div class="min-w-0 flex-1">
-                        <div class="font-bold text-sm text-slate-900 dark:text-white">${item.ticker}</div>
+                        <div class="font-bold text-sm text-slate-900 dark:text-white"${nameTip(item)}>${item.ticker}</div>
                         <div class="text-[11px] text-slate-500 dark:text-slate-400">${fmtPrice(item.currPrice)} €${dayTxt ? ' · ' + dayTxt : ''}</div>
                     </div>
                     <div class="text-right shrink-0">
@@ -733,7 +733,7 @@
             return `<div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2.5 text-xs">
                 <div class="flex items-center gap-3">
                     <div class="min-w-0 flex-1">
-                        <div class="font-bold text-sm text-slate-900 dark:text-white">${item.ticker}</div>
+                        <div class="font-bold text-sm text-slate-900 dark:text-white"${nameTip(item)}>${item.ticker}</div>
                         <div class="text-[11px] text-slate-500 dark:text-slate-400">${item.dividend}${m.perShare !== null ? ' · ' + fmtDiv(m.perShare) + ' ' + m.cur : ''}</div>
                     </div>
                     <div class="text-right shrink-0">
@@ -1115,12 +1115,14 @@
             }
             return null;
         }
+        function nameTip(item) { return item && item.name ? ` title="${escHtml(item.name)}" style="cursor:help"` : ''; }
         function sanitizeItem(raw) {
             if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !raw.ticker) return null;
             const it = cleanDeep(raw);
             it.ticker = cleanStr(it.ticker, 20).toUpperCase();
             if (!it.ticker) return null;
             it.isin = cleanStr(it.isin, 20).toUpperCase();
+            if (typeof raw.name === 'string') { it.name = raw.name.replace(/[<>"'`]/g, '').trim().slice(0, 120); if (!it.name) delete it.name; } else delete it.name;
             ['shares', 'buyPrice', 'currPrice', 'high52', 'low52', 'change', 'ter'].forEach(k => { const n = Number(it[k]); it[k] = Number.isFinite(n) ? n : 0; });
             if (!['AZIONARIO', 'OBBLIGAZIONARIO'].includes(it.assetType)) it.assetType = 'AZIONARIO';
             { const tm = Number(it.taxManual); if (it.taxManual === null || it.taxManual === undefined || it.taxManual === '' || !Number.isFinite(tm) || tm < 0 || tm > 100) delete it.taxManual; else it.taxManual = tm; }
@@ -2220,7 +2222,7 @@
                 const srcTip = auto ? 'Fonte: stockanalysis.com (Borsa Italiana, S&P Global)' : 'Fonte: Yahoo Finance, valuta stimata dal fondo' + (item.divErr ? ' — ' + String(item.divErr).replace(/"/g, '') : '');
                 const cell = 'py-2 px-3 text-slate-900 dark:text-slate-100';
                 return `<tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50">
-                    <td class="py-2 px-3 font-medium bg-sheet-tickerBg dark:bg-sheet-tickerDark">${item.ticker}</td>
+                    <td class="py-2 px-3 font-medium bg-sheet-tickerBg dark:bg-sheet-tickerDark"${nameTip(item)}>${item.ticker}</td>
                     <td class="${cell}">${item.dividend}</td>
                     <td class="${cell} font-semibold" title="${srcTip}">${m.perShare !== null ? fmtDiv(m.perShare) + ' ' + m.cur : '—'}</td>
                     <td class="py-1 px-2">${auto ? m.cur : `<select onchange="setDivCur('${item.id}', this.value)" class="px-1.5 py-0.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded">${opts}</select>*`}</td>
@@ -2536,7 +2538,7 @@
                     <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
                         <!-- 1. Ticker (Sticky SX con sfondo verde Google Sheet #d9ead3 -> Link diretto justETF) -->
                         <td class="py-2 px-3 sticky left-0 z-10 bg-sheet-tickerBg dark:bg-sheet-tickerDark">
-                            <a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="Apri scheda ${item.ticker} su justETF">
+                            <a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="${escHtml(item.name ? item.name + ' — apri scheda su justETF' : 'Apri scheda ' + item.ticker + ' su justETF')}">
                                 ${item.ticker}
                             </a>
                         </td>
@@ -2630,7 +2632,7 @@
 
                         <!-- 19. Ticker (Replica a destra con sfondo verde #d9ead3 -> Link diretto justETF) -->
                         <td class="py-2 px-3 bg-sheet-tickerBg dark:bg-sheet-tickerDark">
-                            <a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="Apri scheda ${item.ticker} su justETF">
+                            <a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="${escHtml(item.name ? item.name + ' — apri scheda su justETF' : 'Apri scheda ' + item.ticker + ' su justETF')}">
                                 ${item.ticker}
                             </a>
                         </td>
@@ -3094,6 +3096,7 @@
                 low52: meta.fiftyTwoWeekLow ?? Math.min(...history),
                 change: price - history[history.length - 2],
                 history, histDates,
+                ...((meta.longName || meta.shortName) ? { name: String(meta.longName || meta.shortName).slice(0, 120) } : {}),
                 updatedAt: new Date().toISOString(),
                 lastDiv: ld ? { amount: ld.amount, date: new Date(ld.date * 1000).toISOString().slice(0, 10) } : null
             };
