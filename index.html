@@ -1899,7 +1899,7 @@
                 today, t, cpn, cpnNet: cpn * (1 - t), accrued, accruedAuto: b.accrued === undefined, controv, carico, valNow, hasCur,
                 capGain, capTax, capNet, couponsAll: sum(sched), nAll: sched.length, couponsLeft: sum(remaining), left: remaining.length, receivedNet: sum(received),
                 stampYear, stampTot, gainToday, resYears, yldToday: gainToday !== null && resYears > 0 ? gainToday / carico / resYears : null, ret: (gain - stampTot) / carico, retToday: gainToday !== null ? gainToday / carico : null, gain: gain - stampTot, gainNoStamp: gain, irr, sale, years: daysBetween(b.buyDate, b.maturity) / 365,
-                yld: capNet / carico / (daysBetween(b.buyDate, b.maturity) / 365),
+                yld: (gain - stampTot) / carico / (daysBetween(b.buyDate, b.maturity) / 365),
                 matured: b.maturity <= today, dur: ymdDiff(b.buyDate, b.maturity),
                 resid: b.maturity > today ? ymdDiff(today > b.buyDate ? today : b.buyDate, b.maturity) : null
             };
@@ -2095,7 +2095,7 @@
                     <td class="${tdc}" title="0,2% annuo sul valore di mercato${m.hasCur ? '' : ' (senza prezzo attuale uso il prezzo di acquisto)'}">${fmtCurrency(m.stampYear)}</td>
                     <td class="${tdc}" title="Rimborso a 100 meno prezzo e commissioni, al netto della tassa sul guadagno di capitale. Il rateo non è incluso: ti torna con la prima cedola.">${sg(m.capNet)}</td>
                     <td class="${tdc} font-bold" title="Cedole nette ${fmtCurrency(m.couponsAll)} (${m.nAll} × ${fmtCurrency(m.cpnNet)}) + differenza a scadenza netta ${fmtCurrency(m.capNet)} − rateo ${fmtCurrency(m.accrued)}${withStamp ? ' − bollo totale ' + fmtCurrency(m.stampTot) + ' (' + fmtCurrency(m.stampYear) + ' all\'anno × ' + fmtNumber(m.years, 2) + ' anni)' : ''} = ${fmtCurrency(m.gain)}. Da oggi alla scadenza: solo le ${m.left} cedole che restano (${fmtCurrency(m.left * m.cpnNet)}) + differenza a scadenza netta${m.receivedNet > 0 ? '' : ' − rateo'}${withStamp ? ' − bollo dei ' + fmtNumber(m.resYears, 2) + ' anni residui' : ''}.">${sg(m.gain)}${m.gainToday === null ? '' : sub('da oggi: ' + sg(m.gainToday))}</td>
-                    <td class="${tdc}" title="Differenza con saldo a scadenza (netta) ${fmtCurrency(m.capNet)} ÷ prezzo di carico ${fmtCurrency(m.carico)} ÷ durata dall'acquisto alla scadenza (${fmtNumber(m.years, 2)} anni)">${pct(m.yld)}</td>
+                    <td class="${tdc}" title="Guadagno finale netto ${fmtCurrency(m.gain)} ÷ prezzo di carico ${fmtCurrency(m.carico)} ÷ durata dall'acquisto alla scadenza (${fmtNumber(m.years, 2)} anni)">${pct(m.yld)}</td>
                     <td class="${tdc}" title="Solo capitale: valore attuale − valore d'acquisto − commissioni (acquisto + vendita, quest'ultima uguale alla prima), al netto della tassa sul guadagno. Cedole e ratei non sono inclusi.">${m.matured ? 'scaduto' : sg(m.sale)}</td>
                     <td class="py-2 px-2">${actions(b)}</td></tr>`;
             }).join('');
@@ -2127,7 +2127,7 @@
                 n.push('Importi in euro, al netto delle imposte: 12,5% su cedole e guadagni dei titoli di Stato (modificabile per ogni bond). Le minusvalenze non vengono compensate.');
                 n.push('«Differenza se venduto oggi» considera solo il capitale (prezzo attuale contro prezzo d\'acquisto), con commissioni di vendita pari a quelle d\'acquisto; cedole e ratei sono esclusi.');
                 n.push('Nella cella del guadagno finale la riga principale parte dal giorno d\'acquisto (tutte le cedole); la riga «da oggi» conta solo le cedole che restano.');
-                n.push('Guadagno finale = (cedola netta × n. cedole dall\'acquisto) + differenza a scadenza netta − rateo della prima cedola − bollo totale. Rendimento annuo netto = (differenza con saldo a scadenza netta ÷ prezzo di carico) ÷ durata in anni dall\'acquisto alla scadenza. Il bollo (0,2% annuo sul valore di mercato) si sottrae con la spunta in alto (attiva di default).');
+                n.push('Guadagno finale = (cedola netta × n. cedole dall\'acquisto) + differenza a scadenza netta − rateo della prima cedola − bollo totale. Rendimento annuo netto = (guadagno finale netto ÷ prezzo di carico) ÷ durata in anni dall\'acquisto alla scadenza. Il bollo (0,2% annuo sul valore di mercato) si sottrae con la spunta in alto (attiva di default).');
                 n.push('Descrizione, scadenza, tasso e prezzo vengono letti da Borsa Italiana (il prezzo si aggiorna col tasto «Prezzi» e insieme agli ETF). Senza prezzo attuale «venduto oggi» non è calcolabile. Sono stime, non consulenza fiscale.');
                 if (rows.some(r => r.b.indexed)) n.push('Alcuni titoli sono indicizzati all\'inflazione (es. BTP Italia): cedole e rimborso variano con l\'inflazione, quindi i valori mostrati sono solo indicativi.');
             }
