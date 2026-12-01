@@ -274,7 +274,7 @@
                 <span id="bond-count" class="px-2 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 rounded-full">0</span>
                 <div class="ml-auto flex items-center gap-1.5">
                     <label class="flex items-center gap-1 px-2 py-1 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer select-none" title="Se attivo, il bollo (0,2% annuo sul valore di mercato) viene sottratto da guadagno finale e rendimento annuo">
-                        <input type="checkbox" id="bondStamp" onchange="renderBonds()" class="accent-indigo-600"> Includi bollo nei calcoli
+                        <input type="checkbox" id="bondStamp" checked onchange="renderBonds()" class="accent-indigo-600"> Includi bollo nei calcoli
                     </label>
                     <button type="button" id="bond-refresh" onclick="refreshBonds(true)" title="Aggiorna i prezzi da Borsa Italiana" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Prezzi</button>
                     <button type="button" onclick="openBondModal()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Aggiungi bond</button>
@@ -282,7 +282,7 @@
             </div>
             <div class="tbl-view overflow-x-auto w-full p-2 sm:p-3 bg-white dark:bg-slate-900">
                 <table class="sheet-table w-full text-center whitespace-nowrap text-xs sm:text-[13px]">
-                    <thead><tr class="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold text-xs"><th class="py-2.5 px-3 sticky left-0 z-20 bg-white dark:bg-slate-800 min-w-[150px]">Descrizione</th><th class="py-2.5 px-3 ">ISIN</th><th class="py-2.5 px-3 ">Data<br>acquisto</th><th class="py-2.5 px-3 ">Quote acquistate<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(nominale)</span></th><th class="py-2.5 px-3 ">Valore<br>d'acquisto<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(prezzo %)</span></th><th class="py-2.5 px-3 ">Valore<br>Attuale<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(prezzo %)</span></th><th class="py-2.5 px-3 ">Scadenza</th><th class="py-2.5 px-3 ">Tasso cedolare<br>(lordo)</th><th class="py-2.5 px-3 ">Tasso cedolare<br>(netto)</th><th class="py-2.5 px-3 min-w-[130px]">Durata<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">acquisto → scadenza</span></th><th class="py-2.5 px-3 ">Cedola netta<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">per periodo</span></th><th class="py-2.5 px-3 ">N. cedole<br>residue</th><th class="py-2.5 px-3 ">Cedolare<br>complessiva<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto, da oggi)</span></th><th class="py-2.5 px-3 ">Imposta<br>di bollo<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(annuale)</span></th><th class="py-2.5 px-3 ">Prezzo di carico<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(addebito iniziale)</span></th><th class="py-2.5 px-3 ">Differenza con<br>saldo a scadenza<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Guadagno<br>finale<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Rendimento<br>annuo<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Differenza se<br>venduto oggi<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Azioni</th></tr></thead>
+                    <thead><tr class="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold text-xs"><th class="py-2.5 px-3 sticky left-0 z-20 bg-white dark:bg-slate-800 min-w-[150px]">Descrizione</th><th class="py-2.5 px-3 ">ISIN</th><th class="py-2.5 px-3 ">Data<br>acquisto</th><th class="py-2.5 px-3 ">Quote acquistate<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(nominale)</span></th><th class="py-2.5 px-3 ">Valore<br>d'acquisto<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(prezzo %)</span></th><th class="py-2.5 px-3 ">Valore<br>Attuale<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(prezzo %)</span></th><th class="py-2.5 px-3 ">Scadenza</th><th class="py-2.5 px-3 ">Tasso cedolare<br>(lordo)</th><th class="py-2.5 px-3 ">Tasso cedolare<br>(netto)</th><th class="py-2.5 px-3 ">Durata<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">acquisto → scadenza</span></th><th class="py-2.5 px-3 ">Cedola netta<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">per periodo</span></th><th class="py-2.5 px-3 ">N. cedole<br>residue</th><th class="py-2.5 px-3 ">Cedolare<br>complessiva<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto, da oggi)</span></th><th class="py-2.5 px-3 ">Imposta<br>di bollo<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(annuale)</span></th><th class="py-2.5 px-3 ">Prezzo di carico<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(addebito iniziale)</span></th><th class="py-2.5 px-3 ">Differenza con<br>saldo a scadenza<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Guadagno<br>finale<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Rendimento<br>annuo<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Differenza se<br>venduto oggi<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Azioni</th></tr></thead>
                     <tbody id="bond-table-body" class="bg-white dark:bg-slate-900"></tbody>
                     <tfoot id="bond-table-foot"></tfoot>
                 </table>
@@ -1836,12 +1836,12 @@
             if (m < 0) { y--; m += 12; }
             return { y, m, d };
         }
-        function fmtYmd(o) {
+        function fmtYmd(o, sep = ', ') {
             const p = [];
             if (o.y) p.push(o.y + (o.y === 1 ? ' anno' : ' anni'));
             if (o.m) p.push(o.m + (o.m === 1 ? ' mese' : ' mesi'));
             if (o.d) p.push(o.d + (o.d === 1 ? ' giorno' : ' giorni'));
-            return p.join(', ') || '0 giorni';
+            return p.join(sep) || '0 giorni';
         }
         // Date delle cedole, dalla scadenza all'indietro, fino alla prima precedente (o uguale) alla data d'acquisto
         function bondCouponDates(b) {
@@ -1862,8 +1862,8 @@
             const accrued = b.accrued !== undefined ? b.accrued : accrAuto;
             const controv = b.nominal * b.buyPrice / 100;
             const carico = controv + accrued + b.fee;
-            // il primo stacco dopo l'acquisto include il rateo pagato: la tassa si applica solo sulla parte maturata da te
-            const sched = after.map((d, i) => ({ date: d, gross: cpn, net: cpn - t * (i === 0 ? Math.max(0, cpn - accrued) : cpn) }));
+            // cedola netta uguale per tutte; il rateo della prima cedola si toglie a parte dal guadagno
+            const sched = after.map(d => ({ date: d, gross: cpn, net: cpn * (1 - t) }));
             const sum = a => a.reduce((x, c) => x + c.net, 0);
             const capGain = b.nominal - controv - b.fee, capTax = t * Math.max(0, capGain), capNet = capGain - capTax;
             const gain = sum(sched) - accrued + capNet;
@@ -1882,24 +1882,25 @@
             const stampTot = -stampFlows.reduce((x, f) => x + f.amt, 0);
             const flows = [{ date: b.buyDate, amt: -carico }, ...sched.map(c => ({ date: c.date, amt: c.net })), { date: b.maturity, amt: b.nominal - capTax }, ...stampFlows];
             const irr = xirr(flows);
+            // venduto oggi: solo capitale (niente cedole né ratei); commissione di vendita = quella d'acquisto
             let sale = null;
             if (hasCur && today >= b.buyDate && today < b.maturity) {
-                let accrToday = 0;
-                if (cpn) {
-                    let k = -1; all.forEach((d, i) => { if (d <= today) k = i; });
-                    if (k >= 0 && all[k + 1]) accrToday = cpn * daysBetween(all[k], today) / daysBetween(all[k], all[k + 1]);
-                }
-                const accrNet = accrToday - t * Math.max(0, accrToday - (received.length === 0 ? accrued : 0));
-                const saleNet = valNow + accrNet - t * Math.max(0, valNow - controv - b.fee);
-                sale = sum(received) + saleNet - carico;
+                const g = valNow - controv - 2 * b.fee;
+                sale = g - t * Math.max(0, g);
             }
             return {
                 today, t, cpn, cpnNet: cpn * (1 - t), accrued, accruedAuto: b.accrued === undefined, controv, carico, valNow, hasCur,
                 capGain, capTax, capNet, couponsAll: sum(sched), couponsLeft: sum(remaining), left: remaining.length, receivedNet: sum(received),
-                stampYear, stampTot, gain: gain - stampTot, gainNoStamp: gain, irr, sale,
+                stampYear, stampTot, gain: gain - stampTot, gainNoStamp: gain, irr, sale, years: daysBetween(b.buyDate, b.maturity) / 365,
+                yld: (gain - stampTot) / carico / (daysBetween(b.buyDate, b.maturity) / 365),
                 matured: b.maturity <= today, dur: ymdDiff(b.buyDate, b.maturity),
                 resid: b.maturity > today ? ymdDiff(today > b.buyDate ? today : b.buyDate, b.maturity) : null
             };
+        }
+        function bondUrl(b) {
+            if (!b.isin) return '';
+            const seg = b.isin.startsWith('IT') ? (/^bot\b/i.test(b.desc) || b.freq === 0 ? 'bot' : 'btp') : 'euro-obbligazioni';
+            return `https://www.borsaitaliana.it/borsa/obbligazioni/mot/${seg}/scheda/${encodeURIComponent(b.isin)}.html?lang=it`;
         }
         function openBondModal(id) {
             const b = id ? curBonds().find(x => x.id === id) : null;
@@ -2067,7 +2068,7 @@
             if (!rows.length) {
                 body.innerHTML = `<tr><td colspan="20" class="py-6 text-xs text-slate-500 dark:text-slate-400">Nessun bond. Premi «Aggiungi bond» per inserire BOT, BTP o titoli di Stato esteri.</td></tr>`;
             } else body.innerHTML = rows.map(({ b, m }) => {
-                const desc = `<td class="${tdc} sticky left-0 z-10 bg-sheet-tickerBg dark:bg-sheet-tickerDark text-left font-medium text-slate-900 dark:text-slate-100"><span title="${escHtml(b.issuer || '')}">${escHtml(b.desc)}</span>${b.indexed ? ' <span class="text-[10px] font-bold text-sky-600" title="Indicizzato all\'inflazione: valori indicativi">infl.</span>' : ''}${m.matured ? ' <span class="text-[10px] font-bold text-amber-600">scaduto</span>' : ''}</td>`;
+                const desc = `<td class="${tdc} sticky left-0 z-10 bg-sheet-tickerBg dark:bg-sheet-tickerDark text-left font-medium text-slate-900 dark:text-slate-100"><a href="${escHtml(bondUrl(b))}" target="_blank" rel="noopener noreferrer" class="underline text-blue-700 dark:text-blue-300 hover:text-blue-900" title="${escHtml((b.issuer ? b.issuer + ' — ' : '') + 'apri la scheda su Borsa Italiana')}">${escHtml(b.desc)}</a>${b.indexed ? ' <span class="text-[10px] font-bold text-sky-600" title="Indicizzato all\'inflazione: valori indicativi">infl.</span>' : ''}${m.matured ? ' <span class="text-[10px] font-bold text-amber-600">scaduto</span>' : ''}</td>`;
                 if (m.invalid) return `<tr class="border-t border-slate-200 dark:border-slate-800">${desc}<td colspan="18" class="py-2 px-3 text-left text-amber-600">Dati incompleti: controlla date e nominale</td><td class="py-2 px-2">${actions(b)}</td></tr>`;
                 const priceCell = (v, tip, field) => `<button type="button" onclick="openBondModal('${b.id}')" title="${tip}" class="w-[5.5rem] px-1.5 py-0.5 text-center bg-amber-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md hover:border-indigo-500">${v}</button>`;
                 const curTip = b.currPrice ? `Prezzo attuale${b.currAt ? ' (' + (b.priceSrc === 'ufficiale' ? 'prezzo ufficiale' : 'Borsa Italiana') + ' del ' + fmtDate(b.currAt) + ')' : ''}: clic per modificarlo` : 'Nessun prezzo attuale: clic per inserirlo';
@@ -2082,16 +2083,16 @@
                     <td class="${tdc}">${fmtDate(b.maturity)}</td>
                     <td class="${tdc}">${zc ? 'zero coupon' : fmtNumber(b.rate, 3).replace(/,?0+$/, '') + '%'}</td>
                     <td class="${tdc}" title="Tasso lordo × (1 − aliquota ${fmtNumber(m.t * 100, 1)}%)">${zc ? '—' : pc(b.rate * (1 - m.t))}</td>
-                    <td class="${tdc}" title="Rimanente da oggi: ${m.resid ? fmtYmd(m.resid) : 'scaduto'}">${fmtYmd(m.dur)}</td>
+                    <td class="${tdc}" title="Rimanente da oggi: ${m.resid ? fmtYmd(m.resid) : 'scaduto'}">${fmtYmd(m.dur, '<br>')}</td>
                     <td class="${tdc}" title="Cedola lorda ${fmtCurrency(m.cpn)}, ${freqTxt(b.freq)}">${zc ? '—' : fmtCurrency(m.cpnNet)}${zc ? '' : sub(freqTxt(b.freq))}</td>
                     <td class="${tdc}">${m.left}</td>
                     <td class="${tdc} font-semibold">${zc ? '—' : fmtCurrency(m.couponsLeft)}</td>
                     <td class="${tdc}" title="0,2% annuo sul valore di mercato${m.hasCur ? '' : ' (senza prezzo attuale uso il prezzo di acquisto)'}">${fmtCurrency(m.stampYear)}</td>
                     <td class="${tdc} font-bold" title="Controvalore ${fmtCurrency(m.controv)} + rateo ${fmtCurrency(m.accrued)}${m.accruedAuto ? ' (calcolato)' : ''} + commissioni ${fmtCurrency(b.fee)}">${fmtCurrency(m.carico)}</td>
                     <td class="${tdc}" title="Rimborso a 100 meno prezzo e commissioni, al netto della tassa sul guadagno di capitale. Il rateo non è incluso: ti torna con la prima cedola.">${sg(m.capNet)}</td>
-                    <td class="${tdc} font-bold" title="Cedole nette dopo l'acquisto + differenza a scadenza − rateo pagato${withStamp ? ' − bollo stimato fino a scadenza' : ''}">${sg(m.gain)}</td>
-                    <td class="${tdc}" title="Rendimento annuo netto composto (XIRR) dal giorno d'acquisto alla scadenza">${pct(m.irr)}</td>
-                    <td class="${tdc}" title="Se vendessi oggi al prezzo attuale: vendita (con rateo maturato) + cedole nette già incassate − prezzo di carico, al netto delle tasse">${m.matured ? 'scaduto' : sg(m.sale)}</td>
+                    <td class="${tdc} font-bold" title="(Cedola netta × numero di cedole dall'acquisto) + differenza a scadenza (netta) − rateo della prima cedola${withStamp ? ' − bollo totale fino a scadenza' : ''}">${sg(m.gain)}</td>
+                    <td class="${tdc}" title="(Guadagno finale ÷ prezzo di carico) ÷ durata in anni. Tasso composto effettivo (XIRR): ${m.irr === null ? 'n.d.' : fmtNumber(m.irr * 100, 2) + '%'}">${pct(m.yld)}</td>
+                    <td class="${tdc}" title="Solo capitale: valore attuale − valore d'acquisto − commissioni (acquisto + vendita, quest'ultima uguale alla prima), al netto della tassa sul guadagno. Cedole e ratei non sono inclusi.">${m.matured ? 'scaduto' : sg(m.sale)}</td>
                     <td class="py-2 px-2">${actions(b)}</td></tr>`;
             }).join('');
             const ok = rows.filter(r => !r.m.invalid), sm = f => ok.reduce((a, r) => a + f(r), 0);
@@ -2104,7 +2105,7 @@
                 if (m.invalid) return `<div class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs"><b>${escHtml(b.desc)}</b> — dati incompleti <button type="button" onclick="openBondModal('${b.id}')" class="ml-2 underline">modifica</button></div>`;
                 const zc = !b.freq || !b.rate;
                 return `<details class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
-                    <summary class="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none"><div class="min-w-0 flex-1"><div class="font-bold text-sm text-slate-900 dark:text-white truncate">${escHtml(b.desc)}${m.matured ? ' · scaduto' : ''}</div><div class="text-[11px] text-slate-500 dark:text-slate-400">scad. ${fmtDate(b.maturity)} · ${fmtCurrency(b.nominal)}</div></div><div class="text-right text-xs"><div class="text-slate-500 dark:text-slate-400">rend. netto</div><div>${pct(m.irr)}</div></div></summary>
+                    <summary class="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none"><div class="min-w-0 flex-1"><div class="font-bold text-sm text-slate-900 dark:text-white truncate">${escHtml(b.desc)}${m.matured ? ' · scaduto' : ''}</div><div class="text-[11px] text-slate-500 dark:text-slate-400">scad. ${fmtDate(b.maturity)} · ${fmtCurrency(b.nominal)}</div></div><div class="text-right text-xs"><div class="text-slate-500 dark:text-slate-400">rend. netto</div><div>${pct(m.yld)}</div></div></summary>
                     <div class="px-3 pb-3 pt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs border-t border-slate-100 dark:border-slate-800">
                         ${kv('ISIN', escHtml(b.isin) || '—')}${kv('Acquisto', fmtDate(b.buyDate))}
                         ${kv("Valore d'acquisto", pc(b.buyPrice))}${kv('Valore attuale', b.currPrice ? pc(b.currPrice) : '—')}
@@ -2114,12 +2115,13 @@
                         ${kv('Prezzo di carico', fmtCurrency(m.carico))}${kv('Diff. a scadenza', sg(m.capNet))}
                         ${kv('Guadagno finale', sg(m.gain))}${kv('Venduto oggi', m.matured ? 'scaduto' : sg(m.sale))}
                     </div>
-                    <div class="px-3 pb-3 flex gap-2"><button type="button" onclick="openBondModal('${b.id}')" class="flex-1 px-3 py-2 text-xs font-semibold bg-slate-100 dark:bg-slate-800 rounded-lg">Modifica</button><button type="button" onclick="confirmDeleteBond('${b.id}')" class="px-3 py-2 text-xs font-semibold text-red-700 bg-red-50 dark:bg-red-950/40 dark:text-red-300 rounded-lg">Rimuovi</button></div></details>`;
+                    <div class="px-3 pb-3 flex gap-2"><a href="${escHtml(bondUrl(b))}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 bg-slate-100 dark:bg-slate-800 rounded-lg">Borsa Italiana</a><button type="button" onclick="openBondModal('${b.id}')" class="flex-1 px-3 py-2 text-xs font-semibold bg-slate-100 dark:bg-slate-800 rounded-lg">Modifica</button><button type="button" onclick="confirmDeleteBond('${b.id}')" class="px-3 py-2 text-xs font-semibold text-red-700 bg-red-50 dark:bg-red-950/40 dark:text-red-300 rounded-lg">Rimuovi</button></div></details>`;
             }).join('');
             const n = [];
             if (rows.length) {
                 n.push('Importi in euro, al netto delle imposte: 12,5% su cedole e guadagni dei titoli di Stato (modificabile per ogni bond). Le minusvalenze non vengono compensate.');
-                n.push('Il rendimento annuo è un tasso composto netto (XIRR) dall\'acquisto alla scadenza, tenendo conto del rateo e delle cedole reali. Il bollo (0,2% annuo sul valore di mercato) è mostrato a parte e si sottrae dai calcoli solo con la spunta in alto.');
+                n.push('«Differenza se venduto oggi» considera solo il capitale (prezzo attuale contro prezzo d\'acquisto), con commissioni di vendita pari a quelle d\'acquisto; cedole e ratei sono esclusi.');
+                n.push('Guadagno finale = (cedola netta × n. cedole dall\'acquisto) + differenza a scadenza netta − rateo della prima cedola − bollo totale. Rendimento annuo = (guadagno finale ÷ prezzo di carico) ÷ durata in anni. Il bollo (0,2% annuo sul valore di mercato) si sottrae con la spunta in alto (attiva di default).');
                 n.push('Descrizione, scadenza, tasso e prezzo vengono letti da Borsa Italiana (il prezzo si aggiorna col tasto «Prezzi» e insieme agli ETF). Senza prezzo attuale «venduto oggi» non è calcolabile. Sono stime, non consulenza fiscale.');
                 if (rows.some(r => r.b.indexed)) n.push('Alcuni titoli sono indicizzati all\'inflazione (es. BTP Italia): cedole e rimborso variano con l\'inflazione, quindi i valori mostrati sono solo indicativi.');
             }
