@@ -204,7 +204,7 @@
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-800 shadow-sm overflow-hidden">
             <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-900">
                 <div class="flex items-center gap-2">
-                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Foglio Portafoglio ETF</span>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Portafoglio ETF</span>
                     <span id="row-count" class="px-2 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 rounded-full">0</span>
                 </div>
                 <span class="hidden md:inline text-xs text-slate-500 dark:text-slate-400">Clicca su un grafico per ingrandirlo • Passa il mouse sulle celle per i dettagli</span>
@@ -265,6 +265,30 @@
                 </table>
             </div>
             <div id="etf-cards" class="card-view p-2 space-y-2"></div>
+        </section>
+
+        <!-- Portafoglio Bond -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-x-2 gap-y-2 bg-slate-50 dark:bg-slate-900">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Portafoglio Bond</span>
+                <span id="bond-count" class="px-2 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 rounded-full">0</span>
+                <div class="ml-auto flex items-center gap-1.5">
+                    <label class="flex items-center gap-1 px-2 py-1 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer select-none" title="Se attivo, il bollo (0,2% annuo sul valore di mercato) viene sottratto da guadagno finale e rendimento annuo">
+                        <input type="checkbox" id="bondStamp" onchange="renderBonds()" class="accent-indigo-600"> Includi bollo nei calcoli
+                    </label>
+                    <button type="button" id="bond-refresh" onclick="refreshBonds(true)" title="Aggiorna i prezzi da Borsa Italiana" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Prezzi</button>
+                    <button type="button" onclick="openBondModal()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Aggiungi bond</button>
+                </div>
+            </div>
+            <div class="tbl-view overflow-x-auto w-full p-2 sm:p-3 bg-white dark:bg-slate-900">
+                <table class="sheet-table w-full text-center whitespace-nowrap text-xs sm:text-[13px]">
+                    <thead><tr class="bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold text-xs"><th class="py-2.5 px-3 sticky left-0 z-20 bg-white dark:bg-slate-800 min-w-[150px]">Descrizione</th><th class="py-2.5 px-3 ">ISIN</th><th class="py-2.5 px-3 ">Data<br>acquisto</th><th class="py-2.5 px-3 ">Quote acquistate<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(nominale)</span></th><th class="py-2.5 px-3 ">Valore<br>d'acquisto<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(prezzo %)</span></th><th class="py-2.5 px-3 ">Valore<br>Attuale<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(prezzo %)</span></th><th class="py-2.5 px-3 ">Scadenza</th><th class="py-2.5 px-3 ">Tasso cedolare<br>(lordo)</th><th class="py-2.5 px-3 ">Tasso cedolare<br>(netto)</th><th class="py-2.5 px-3 min-w-[130px]">Durata<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">acquisto → scadenza</span></th><th class="py-2.5 px-3 ">Cedola netta<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">per periodo</span></th><th class="py-2.5 px-3 ">N. cedole<br>residue</th><th class="py-2.5 px-3 ">Cedolare<br>complessiva<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto, da oggi)</span></th><th class="py-2.5 px-3 ">Imposta<br>di bollo<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(annuale)</span></th><th class="py-2.5 px-3 ">Prezzo di carico<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(addebito iniziale)</span></th><th class="py-2.5 px-3 ">Differenza con<br>saldo a scadenza<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Guadagno<br>finale<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Rendimento<br>annuo<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Differenza se<br>venduto oggi<br><span class="text-[10px] font-normal text-slate-500 dark:text-slate-400">(netto)</span></th><th class="py-2.5 px-3 ">Azioni</th></tr></thead>
+                    <tbody id="bond-table-body" class="bg-white dark:bg-slate-900"></tbody>
+                    <tfoot id="bond-table-foot"></tfoot>
+                </table>
+            </div>
+            <div id="bond-cards" class="card-view p-2 space-y-2"></div>
+            <div id="bond-notes" class="px-4 pb-3 text-xs text-slate-500 dark:text-slate-400 space-y-1"></div>
         </section>
 
         <!-- Sezione Cedole -->
@@ -453,6 +477,45 @@
                 <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
                     <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl">Annulla</button>
                     <button type="submit" id="btn-save" class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm">Salva ETF</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modale Aggiungi / Modifica Bond -->
+    <div id="bond-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden my-auto">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h2 id="bond-modal-title" class="text-base font-bold text-slate-900 dark:text-white">Aggiungi bond</h2>
+                <button type="button" onclick="closeBondModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="bond-form" onsubmit="saveBond(event)" class="p-6 space-y-4">
+                <input type="hidden" id="b-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Codice ISIN *</label><input type="text" id="b-isin" required placeholder="es. IT0005517195" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                    <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Data acquisto *</label><input type="date" id="b-buyDate" required class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                    <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Quote acquistate: valore nominale in € *</label><input type="text" inputmode="decimal" id="b-nominal" required placeholder="10000" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                    <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Valore d'acquisto: prezzo % (corso secco) *</label><input type="text" inputmode="decimal" id="b-buyPrice" required placeholder="es. 101,25" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                    <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Commissioni in € (facoltative)</label><input type="text" inputmode="decimal" id="b-fee" placeholder="0" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                </div>
+                <p id="b-hint" class="text-xs text-slate-500 dark:text-slate-400">Descrizione, scadenza, tasso, frequenza cedole e prezzo attuale vengono letti da Borsa Italiana al salvataggio.</p>
+                <details id="b-more" class="rounded-xl border border-slate-200 dark:border-slate-700">
+                    <summary class="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none">Dati del titolo (si compilano da soli: modificali solo se servono)</summary>
+                    <div class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Descrizione</label><input type="text" id="b-desc" placeholder="automatica" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                        <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Scadenza</label><input type="date" id="b-maturity" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                        <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Tasso cedolare lordo annuo %</label><input type="text" inputmode="decimal" id="b-rate" placeholder="automatico (BOT: 0)" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                        <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Frequenza cedole</label>
+                            <select id="b-freq" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"><option value="">Automatica</option><option value="2">Semestrale</option><option value="1">Annuale</option><option value="4">Trimestrale</option><option value="0">Nessuna (zero coupon)</option></select></div>
+                        <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Valore attuale: prezzo %</label><input type="text" inputmode="decimal" id="b-currPrice" placeholder="automatico" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                        <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Rateo pagato all'acquisto in €</label><input type="text" inputmode="decimal" id="b-accrued" placeholder="vuoto = calcolato" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                        <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Aliquota fiscale %</label><input type="text" inputmode="decimal" id="b-tax" placeholder="vuoto = 12,5 (titoli di Stato)" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                    </div>
+                </details>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Aliquota: 12,5% per titoli di Stato italiani e esteri in «white list»; per altri emittenti di solito 26%. Ogni acquisto dello stesso titolo è una riga a sé.</p>
+                <div class="pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-3">
+                    <button type="button" onclick="closeBondModal()" class="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl">Annulla</button>
+                    <button type="submit" id="b-save" class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm">Salva bond</button>
                 </div>
             </form>
         </div>
@@ -999,8 +1062,8 @@
                 return { portfolios: pfs, updatedAt: Number(data.updatedAt) || 0 };
             } catch (e) { return null; }
         }
-        function cloudHasData(c) { return !!c && c.portfolios.some(p => p.items.length > 0); }
-        function localHasData() { return store.portfolios.some(p => p.items.length > 0); }
+        function cloudHasData(c) { return !!c && c.portfolios.some(p => p.items.length > 0 || (p.bonds && p.bonds.length > 0)); }
+        function localHasData() { return store.portfolios.some(p => p.items.length > 0 || (p.bonds && p.bonds.length > 0)); }
 
         function applyCloud(cloud) {
             syncApplying = true;
@@ -1141,7 +1204,9 @@
                 it.id = String(it.id); seen.add(it.id);
                 items.push(it);
             });
-            return { name: cleanStr(p && p.name) || `Portafoglio ${idx + 1}`, items };
+            const bonds = (Array.isArray(p && p.bonds) ? p.bonds : []).slice(0, 500).map(sanitizeBond).filter(Boolean);
+            const bseen = new Set(); bonds.forEach(b => { if (bseen.has(b.id)) b.id = b.id + Math.random().toString(36).slice(2, 5); bseen.add(b.id); });
+            return { name: cleanStr(p && p.name) || `Portafoglio ${idx + 1}`, items, bonds };
         }
 
         function importData(ev) {
@@ -1158,17 +1223,18 @@
                     if (!list) throw new Error('formato non riconosciuto');
                     const pfs = list.slice(0, 50).map(sanitizePortfolio);
                     const nEtf = pfs.reduce((a, p) => a + p.items.length, 0);
-                    if (!pfs.length || !nEtf) throw new Error('nessun ETF nel file');
-                    const summary = `Il file contiene ${pfs.length} portafogli (${nEtf} ETF).`;
+                    const nBond = pfs.reduce((a, p) => a + p.bonds.length, 0);
+                    if (!pfs.length || (!nEtf && !nBond)) throw new Error('nessun ETF o bond nel file');
+                    const summary = `Il file contiene ${pfs.length} portafogli (${nEtf} ETF, ${nBond} bond).`;
                     if (confirm(`${summary}\n\nOK = SOSTITUISCI tutti i dati attuali (esporta prima, se vuoi tenerli)\nAnnulla = scegli un'altra opzione`)) {
-                        store = { activeId: MAIN_ID, portfolios: pfs.map((p, i) => ({ id: i === 0 ? MAIN_ID : uid() + i, name: p.name, items: p.items })) };
+                        store = { activeId: MAIN_ID, portfolios: pfs.map((p, i) => ({ id: i === 0 ? MAIN_ID : uid() + i, name: p.name, items: p.items, bonds: p.bonds })) };
                     } else if (confirm(`${summary}\n\nAggiungerli ai portafogli esistenti?`)) {
                         saveToStorage();
                         pfs.forEach((p, i) => {
                             let name = p.name;
                             if (nameTaken(name)) name += ' (importato)';
                             let k = 2; while (nameTaken(name)) name = `${p.name} (importato ${k++})`;
-                            store.portfolios.push({ id: uid() + i, name, items: p.items });
+                            store.portfolios.push({ id: uid() + i, name, items: p.items, bonds: p.bonds });
                         });
                     } else { showToast('Importazione annullata'); return; }
                     store.activeId = MAIN_ID;
@@ -1721,6 +1787,344 @@
                     <td class="py-1.5 px-2">${p.shares > 0 ? fmtPrice(p.avg) : '—'}</td><td class="py-1.5 px-2 font-semibold">${p.shares > 0 ? fmtCurrency(p.cost) : '—'}</td>
                     <td class="py-1.5 px-2">${i.trades.length}</td></tr>`; }).join('')}</tbody></table>`
                 : '<p class="py-4 text-center text-xs text-slate-500 dark:text-slate-400">Nessuna operazione registrata.</p>';
+        }
+
+        // --- PORTAFOGLIO BOND (BTP, BOT, titoli di Stato esteri) ---
+        const BOND_STAMP = 0.2, BOND_TAX = 12.5;
+        function curBonds() {
+            const p = activePf();
+            if (!Array.isArray(p.bonds)) p.bonds = [];
+            if (!p._bondsClean) { p.bonds = p.bonds.map(sanitizeBond).filter(Boolean); Object.defineProperty(p, '_bondsClean', { value: true, enumerable: false, writable: true }); }
+            return p.bonds;
+        }
+        function isoOk(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !isNaN(Date.parse(d)); }
+        function numOrNull(v) { if (v === null || v === undefined || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
+        function sanitizeBond(raw) {
+            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+            const nominal = numOrNull(raw.nominal);
+            const b = {
+                id: cleanStr(raw.id, 40) || ('b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+                desc: cleanStr(raw.desc, 80), isin: cleanStr(raw.isin, 20).toUpperCase(),
+                buyDate: isoOk(raw.buyDate) ? raw.buyDate : '', maturity: isoOk(raw.maturity) ? raw.maturity : '',
+                nominal: nominal > 0 ? nominal : 0,
+                buyPrice: numOrNull(raw.buyPrice) >= 0 && numOrNull(raw.buyPrice) !== null ? numOrNull(raw.buyPrice) : 100,
+                rate: numOrNull(raw.rate) >= 0 && numOrNull(raw.rate) !== null ? numOrNull(raw.rate) : 0,
+                freq: [0, 1, 2, 4].includes(Number(raw.freq)) ? Number(raw.freq) : 2,
+                fee: numOrNull(raw.fee) > 0 ? numOrNull(raw.fee) : 0
+            };
+            if (!b.desc) b.desc = b.isin;
+            if (!b.desc) return null;
+            const ac = numOrNull(raw.accrued); if (ac !== null && ac >= 0) b.accrued = ac;
+            const cp = numOrNull(raw.currPrice); if (cp !== null && cp > 0) { b.currPrice = cp; if (isoOk(raw.currAt)) b.currAt = raw.currAt; }
+            const tx = numOrNull(raw.tax); if (tx !== null && tx >= 0 && tx <= 100) b.tax = tx;
+            if (raw.indexed === true) b.indexed = true;
+            { const is = cleanStr(raw.issuer, 60); if (is) b.issuer = is; }
+            if (['borsa', 'ufficiale'].includes(raw.priceSrc)) b.priceSrc = raw.priceSrc;
+            return b;
+        }
+        const isoUTC = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+        const utcIso = t => new Date(t).toISOString().slice(0, 10);
+        const daysBetween = (a, b) => Math.round((isoUTC(b) - isoUTC(a)) / 864e5);
+        function addMonthsIso(iso, n, anchorDay) {
+            const [y, m] = iso.split('-').map(Number), tot = y * 12 + (m - 1) + n, ny = Math.floor(tot / 12), nm = ((tot % 12) + 12) % 12;
+            return utcIso(Date.UTC(ny, nm, Math.min(anchorDay, new Date(Date.UTC(ny, nm + 1, 0)).getUTCDate())));
+        }
+        function ymdDiff(a, b) {
+            const [y1, m1, d1] = a.split('-').map(Number), [y2, m2, d2] = b.split('-').map(Number);
+            let y = y2 - y1, m = m2 - m1, d = d2 - d1;
+            if (d < 0) { m--; d += new Date(Date.UTC(y2, m2 - 1, 0)).getUTCDate(); }
+            if (m < 0) { y--; m += 12; }
+            return { y, m, d };
+        }
+        function fmtYmd(o) {
+            const p = [];
+            if (o.y) p.push(o.y + (o.y === 1 ? ' anno' : ' anni'));
+            if (o.m) p.push(o.m + (o.m === 1 ? ' mese' : ' mesi'));
+            if (o.d) p.push(o.d + (o.d === 1 ? ' giorno' : ' giorni'));
+            return p.join(', ') || '0 giorni';
+        }
+        // Date delle cedole, dalla scadenza all'indietro, fino alla prima precedente (o uguale) alla data d'acquisto
+        function bondCouponDates(b) {
+            if (!b.freq || !b.rate) return [];
+            const step = 12 / b.freq, anchor = Number(b.maturity.slice(8)), all = [];
+            for (let k = 0; k < 600; k++) { const d = addMonthsIso(b.maturity, -step * k, anchor); all.push(d); if (d <= b.buyDate) break; }
+            return all.reverse();
+        }
+        function bondMetrics(b, withStamp) {
+            const today = new Date().toLocaleDateString('sv-SE');
+            if (!b.buyDate || !b.maturity || b.maturity <= b.buyDate || !(b.nominal > 0)) return { invalid: true, today };
+            const t = (b.tax !== undefined && b.tax !== null ? b.tax : BOND_TAX) / 100;
+            const cpn = b.freq && b.rate ? b.nominal * b.rate / 100 / b.freq : 0;
+            const all = bondCouponDates(b);
+            let pi = -1; all.forEach((d, i) => { if (d <= b.buyDate) pi = i; });
+            const after = all.filter(d => d > b.buyDate);
+            const accrAuto = cpn && pi >= 0 && after.length ? cpn * daysBetween(all[pi], b.buyDate) / daysBetween(all[pi], after[0]) : 0;
+            const accrued = b.accrued !== undefined ? b.accrued : accrAuto;
+            const controv = b.nominal * b.buyPrice / 100;
+            const carico = controv + accrued + b.fee;
+            // il primo stacco dopo l'acquisto include il rateo pagato: la tassa si applica solo sulla parte maturata da te
+            const sched = after.map((d, i) => ({ date: d, gross: cpn, net: cpn - t * (i === 0 ? Math.max(0, cpn - accrued) : cpn) }));
+            const sum = a => a.reduce((x, c) => x + c.net, 0);
+            const capGain = b.nominal - controv - b.fee, capTax = t * Math.max(0, capGain), capNet = capGain - capTax;
+            const gain = sum(sched) - accrued + capNet;
+            const remaining = sched.filter(c => c.date > today), received = sched.filter(c => c.date <= today);
+            const hasCur = b.currPrice > 0, valNow = hasCur ? b.nominal * b.currPrice / 100 : null;
+            const stampYear = (valNow !== null ? valNow : controv) * BOND_STAMP / 100;
+            const stampFlows = [];
+            if (withStamp) {
+                const y0 = Number(b.buyDate.slice(0, 4)), y1 = Number(b.maturity.slice(0, 4));
+                for (let y = y0; y <= y1; y++) {
+                    const a = b.buyDate > y + '-01-01' ? b.buyDate : y + '-01-01', e = b.maturity < y + '-12-31' ? b.maturity : y + '-12-31';
+                    const dd = daysBetween(a, e);
+                    if (dd > 0) stampFlows.push({ date: e, amt: -stampYear * dd / 365 });
+                }
+            }
+            const stampTot = -stampFlows.reduce((x, f) => x + f.amt, 0);
+            const flows = [{ date: b.buyDate, amt: -carico }, ...sched.map(c => ({ date: c.date, amt: c.net })), { date: b.maturity, amt: b.nominal - capTax }, ...stampFlows];
+            const irr = xirr(flows);
+            let sale = null;
+            if (hasCur && today >= b.buyDate && today < b.maturity) {
+                let accrToday = 0;
+                if (cpn) {
+                    let k = -1; all.forEach((d, i) => { if (d <= today) k = i; });
+                    if (k >= 0 && all[k + 1]) accrToday = cpn * daysBetween(all[k], today) / daysBetween(all[k], all[k + 1]);
+                }
+                const accrNet = accrToday - t * Math.max(0, accrToday - (received.length === 0 ? accrued : 0));
+                const saleNet = valNow + accrNet - t * Math.max(0, valNow - controv - b.fee);
+                sale = sum(received) + saleNet - carico;
+            }
+            return {
+                today, t, cpn, cpnNet: cpn * (1 - t), accrued, accruedAuto: b.accrued === undefined, controv, carico, valNow, hasCur,
+                capGain, capTax, capNet, couponsAll: sum(sched), couponsLeft: sum(remaining), left: remaining.length, receivedNet: sum(received),
+                stampYear, stampTot, gain: gain - stampTot, gainNoStamp: gain, irr, sale,
+                matured: b.maturity <= today, dur: ymdDiff(b.buyDate, b.maturity),
+                resid: b.maturity > today ? ymdDiff(today > b.buyDate ? today : b.buyDate, b.maturity) : null
+            };
+        }
+        function openBondModal(id) {
+            const b = id ? curBonds().find(x => x.id === id) : null;
+            const set = (k, v) => { document.getElementById('b-' + k).value = v === undefined || v === null ? '' : String(v).replace('.', ','); };
+            document.getElementById('bond-modal-title').textContent = b ? `Modifica ${b.desc}` : 'Aggiungi bond';
+            document.getElementById('b-id').value = b ? b.id : '';
+            ['desc', 'isin', 'buyDate', 'maturity'].forEach(k => { document.getElementById('b-' + k).value = b ? b[k] : ''; });
+            ['nominal', 'buyPrice', 'rate', 'currPrice', 'accrued', 'tax'].forEach(k => set(k, b ? b[k] : ''));
+            set('fee', b && b.fee ? b.fee : '');
+            document.getElementById('b-freq').value = b ? String(b.freq) : '';
+            document.getElementById('b-more').open = false;
+            document.getElementById('b-hint').textContent = 'Descrizione, scadenza, tasso, frequenza cedole e prezzo attuale vengono letti da Borsa Italiana al salvataggio.';
+            const m = document.getElementById('bond-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeBondModal() { const m = document.getElementById('bond-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+        // --- Dati dei bond da Borsa Italiana (scheda del titolo + prezzo) ---
+        function firstNum(v) { const m = String(v || '').match(/\d[\d.]*(?:,\d+)?/); if (!m) return null; const n = Number(m[0].includes(',') ? m[0].replace(/\./g, '').replace(',', '.') : m[0]); return Number.isFinite(n) ? n : null; }
+        function parseBorsaDate(t) {
+            const m = String(t || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+            if (!m) return '';
+            const y = Number(m[3]) < 100 ? 2000 + Number(m[3]) : Number(m[3]);
+            return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        }
+        async function fetchBondInfo(isin) {
+            const paths = isin.startsWith('IT') ? ['mot/btp', 'mot/bot', 'mot/euro-obbligazioni'] : ['mot/euro-obbligazioni', 'mot/btp'];
+            const html = await proxiedFetch(paths.map(p => `https://www.borsaitaliana.it/borsa/obbligazioni/${p}/scheda/${encodeURIComponent(isin)}.html?lang=it`),
+                t => { if (!/Codice\s+Isin/i.test(t) || !t.toUpperCase().includes(isin)) throw new Error('scheda non trovata'); return t; });
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const rows = {};
+            doc.querySelectorAll('tr').forEach(tr => {
+                const c = tr.querySelectorAll('th,td');
+                if (c.length >= 2) { const k = c[0].textContent.trim().replace(/\s+/g, ' ').toLowerCase().replace(/:$/, ''); if (k && !(k in rows)) rows[k] = c[1].textContent.trim().replace(/\s+/g, ' '); }
+            });
+            const get = re => { const k = Object.keys(rows).find(x => re.test(x)); return k ? rows[k] : ''; };
+            let desc = get(/^denominazione/);
+            if (!desc) { const h = doc.querySelector('h1'); desc = h ? h.textContent.trim().replace(/\s+/g, ' ') : ''; }
+            if (!desc) desc = (doc.title || '').split(/ quotazioni| real time/i)[0].trim();
+            const maturity = parseBorsaDate(get(/^(data )?scadenza/));
+            const ft = get(/periodicit|frequenza/).toLowerCase();
+            let freq = /seme/.test(ft) ? 2 : /annu/.test(ft) ? 1 : /trim/.test(ft) ? 4 : /zero|nessun|senza|bullet/.test(ft) ? 0 : null;
+            const periodic = firstNum(get(/^tasso cedola periodale|^tasso cedola per/)), annual = firstNum(get(/^tasso cedola su base annua|^tasso cedola annu/));
+            const struct = get(/^struttura/), typ = get(/^tipologia/);
+            let rate = annual > 0 ? annual : (periodic > 0 && freq ? periodic * freq : null);
+            if (freq === 0 || (rate === null && (/^bot\b|zero coupon|\bctz\b/i.test(desc) || /zero/i.test(struct)))) { freq = 0; rate = 0; }
+            if (rate !== null && freq === null && annual > 0) freq = 1;
+            return { desc: desc.slice(0, 80), maturity, freq, rate, price: firstNum(get(/^prezzo ufficiale/)), priceDay: parseBorsaDate(get(/^prezzo ufficiale/)), issuer: get(/^emittente/), indexed: /inflaz|indicizz/i.test(struct + ' ' + desc), type: typ };
+        }
+        async function fetchBondPrice(isin) {
+            try {
+                const url = `https://grafici.borsaitaliana.it/api/instruments/${isin},MOTX,ISIN/intraday?resolution=1MN`;
+                return await proxiedFetch([url], t => {
+                    const j = JSON.parse(t), pts = (j && j.intradayPoint) || [], last = pts[pts.length - 1], price = last && Number(last.endPx);
+                    if (!last || !isFinite(price) || price <= 0 || price > 400) throw new Error('nessuno scambio nella risposta');
+                    const d = String(last.time || '').slice(0, 8);
+                    return { price, day: /^\d{8}$/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : '', src: 'borsa' };
+                });
+            } catch (e1) {
+                const info = await fetchBondInfo(isin);
+                if (!(info.price > 0)) throw e1;
+                return { price: info.price, day: info.priceDay, src: 'ufficiale' };
+            }
+        }
+        async function refreshBonds(manual) {
+            const list = curBonds(), btn = document.getElementById('bond-refresh');
+            if (!list.length) { if (manual) showToast('Nessun bond da aggiornare'); return; }
+            if (btn) btn.disabled = true;
+            let ok = 0; const fail = [];
+            for (const isin of [...new Set(list.map(b => b.isin).filter(Boolean))]) {
+                try {
+                    const r = await fetchBondPrice(isin);
+                    list.filter(b => b.isin === isin).forEach(b => { b.currPrice = r.price; b.currAt = r.day || new Date().toLocaleDateString('sv-SE'); b.priceSrc = r.src; });
+                    ok++;
+                } catch (e) { fail.push(isin + ': ' + (e.message || 'errore')); }
+            }
+            if (ok) { saveToStorage(); renderBonds(); }
+            if (btn) btn.disabled = false;
+            if (manual || fail.length) showToast(fail.length ? `Prezzi bond: ${ok} aggiornati, non riusciti: ${fail.join(' | ').slice(0, 160)}` : `Prezzi bond aggiornati (${ok})`);
+        }
+
+        async function saveBond(e) {
+            e.preventDefault();
+            const g = k => document.getElementById('b-' + k).value;
+            const num = k => { const v = g(k).trim().replace(/\s/g, '').replace(',', '.'); if (v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : NaN; };
+            const bad = m => { showToast(m); };
+            const isin = g('isin').trim().toUpperCase();
+            const nominal = num('nominal'), buyPrice = num('buyPrice'), fee = num('fee'), acc = num('accrued'), tax = num('tax');
+            let rate = num('rate'), cur = num('currPrice'), desc = g('desc').trim(), maturity = g('maturity'), freqStr = g('freq');
+            if (!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin)) return bad('Codice ISIN non valido (12 caratteri, es. IT0005517195)');
+            if (!(nominal > 0)) return bad('Il valore nominale deve essere maggiore di zero');
+            if (buyPrice === null || !(buyPrice >= 0)) return bad('Prezzo di acquisto non valido');
+            if (Number.isNaN(rate) || (rate !== null && rate < 0)) return bad('Tasso cedolare non valido (usa 0 per i BOT)');
+            if (Number.isNaN(cur) || (cur !== null && cur <= 0)) return bad('Prezzo attuale non valido');
+            if (Number.isNaN(acc) || (acc !== null && acc < 0)) return bad('Rateo non valido');
+            if (Number.isNaN(fee) || (fee !== null && fee < 0)) return bad('Commissioni non valide');
+            if (Number.isNaN(tax) || (tax !== null && (tax < 0 || tax > 100))) return bad('Aliquota non valida (0–100)');
+            const list = curBonds(), id = g('id'), old = id ? list.find(x => x.id === id) : null;
+            let indexed = old && old.indexed, issuer = old && old.issuer, priceSrc = old && old.priceSrc, priceDay = '', infoPrice = null;
+            const userCur = cur !== null;
+            const needInfo = !desc || !maturity || rate === null || (rate > 0 && freqStr === '');
+            const btn = document.getElementById('b-save'), label = btn.textContent;
+            btn.disabled = true; btn.textContent = 'Recupero dati da Borsa Italiana…';
+            try {
+                if (needInfo) {
+                    let info;
+                    try { info = await fetchBondInfo(isin); }
+                    catch (err) {
+                        document.getElementById('b-more').open = true;
+                        document.getElementById('b-hint').textContent = 'Non sono riuscito a leggere il titolo da Borsa Italiana (' + String(err.message || err).slice(0, 140) + '). Compila a mano i dati del titolo qui sotto e salva di nuovo.';
+                        return bad('Dati del titolo non recuperati: compilali a mano');
+                    }
+                    if (!desc) desc = info.desc;
+                    if (!maturity) maturity = info.maturity;
+                    if (rate === null) rate = info.rate;
+                    if (freqStr === '' && info.freq !== null) freqStr = String(info.freq);
+                    indexed = info.indexed; issuer = info.issuer || issuer;
+                    if (info.price > 0) infoPrice = { price: info.price, day: info.priceDay, src: 'ufficiale' };
+                    const missing = [!desc && 'descrizione', !maturity && 'scadenza', rate === null && 'tasso cedolare', (rate > 0 && freqStr === '') && 'frequenza cedole'].filter(Boolean);
+                    if (missing.length) {
+                        document.getElementById('b-more').open = true;
+                        if (desc) document.getElementById('b-desc').value = desc;
+                        if (maturity) document.getElementById('b-maturity').value = maturity;
+                        if (rate !== null) document.getElementById('b-rate').value = String(rate).replace('.', ',');
+                        document.getElementById('b-hint').textContent = 'Borsa Italiana non indica: ' + missing.join(', ') + '. Completali a mano e salva di nuovo.';
+                        return bad('Mancano: ' + missing.join(', '));
+                    }
+                }
+                if (!userCur) {
+                    let r = infoPrice;
+                    try { r = await fetchBondPrice(isin); } catch (err) { /* resta il prezzo ufficiale della scheda, se c'è */ }
+                    if (r) { cur = r.price; priceSrc = r.src; priceDay = r.day; }
+                } else if (!(old && old.currPrice === cur)) priceSrc = undefined;
+                if (maturity <= g('buyDate')) return bad('La scadenza deve essere successiva alla data di acquisto');
+                const freq = rate === 0 ? 0 : Number(freqStr);
+                if (rate > 0 && !freq) return bad('Con un tasso cedolare maggiore di 0 serve la frequenza delle cedole');
+                const raw = { id: id || undefined, desc, isin, buyDate: g('buyDate'), maturity, nominal, buyPrice, rate, freq, fee: fee || 0, accrued: acc, currPrice: cur, tax, indexed: !!indexed, issuer, priceSrc,
+                    currAt: cur !== null ? ((old && old.currPrice === cur && old.currAt) ? old.currAt : (priceDay || new Date().toLocaleDateString('sv-SE'))) : '' };
+                const b = sanitizeBond(raw);
+                if (!b) return bad('Dati non validi');
+                if (old) list[list.indexOf(old)] = b; else list.push(b);
+                saveToStorage(); renderBonds(); closeBondModal();
+                showToast((old ? 'Bond aggiornato' : 'Bond aggiunto') + ': ' + b.desc);
+            } finally { btn.disabled = false; btn.textContent = label; }
+        }
+        function confirmDeleteBond(id) {
+            const list = curBonds(), b = list.find(x => x.id === id);
+            if (!b || !confirm(`Rimuovere ${b.desc} dal portafoglio bond?`)) return;
+            list.splice(list.indexOf(b), 1);
+            saveToStorage(); renderBonds();
+        }
+        function renderBonds() {
+            const body = document.getElementById('bond-table-body');
+            if (!body) return;
+            const withStamp = document.getElementById('bondStamp').checked;
+            const list = curBonds().slice().sort((a, b) => (a.maturity || '9999').localeCompare(b.maturity || '9999'));
+            document.getElementById('bond-count').textContent = list.length;
+            const rows = list.map(b => ({ b, m: bondMetrics(b, withStamp) }));
+            const col = v => v >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
+            const sg = v => v === null || v === undefined || !isFinite(v) ? '—' : `<span class="font-semibold ${col(v)}">${v > 0 ? '+' : ''}${fmtCurrency(v)}</span>`;
+            const pc = v => fmtNumber(v, 2) + '%';
+            const pct = v => v === null || v === undefined ? '—' : `<span class="font-semibold ${col(v)}">${v > 0 ? '+' : ''}${fmtNumber(v * 100, 2)}%</span>`;
+            const freqTxt = f => ({ 0: 'zero coupon', 1: 'annuale', 2: 'semestrale', 4: 'trimestrale' }[f]);
+            const tdc = 'py-2 px-3';
+            const actions = b => `<div class="flex items-center justify-center gap-1"><button type="button" onclick="openBondModal('${b.id}')" title="Modifica" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="pencil" class="w-4 h-4"></i></button><button type="button" onclick="confirmDeleteBond('${b.id}')" title="Rimuovi" class="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
+            if (!rows.length) {
+                body.innerHTML = `<tr><td colspan="20" class="py-6 text-xs text-slate-500 dark:text-slate-400">Nessun bond. Premi «Aggiungi bond» per inserire BOT, BTP o titoli di Stato esteri.</td></tr>`;
+            } else body.innerHTML = rows.map(({ b, m }) => {
+                const desc = `<td class="${tdc} sticky left-0 z-10 bg-sheet-tickerBg dark:bg-sheet-tickerDark text-left font-medium text-slate-900 dark:text-slate-100"><span title="${escHtml(b.issuer || '')}">${escHtml(b.desc)}</span>${b.indexed ? ' <span class="text-[10px] font-bold text-sky-600" title="Indicizzato all\'inflazione: valori indicativi">infl.</span>' : ''}${m.matured ? ' <span class="text-[10px] font-bold text-amber-600">scaduto</span>' : ''}</td>`;
+                if (m.invalid) return `<tr class="border-t border-slate-200 dark:border-slate-800">${desc}<td colspan="18" class="py-2 px-3 text-left text-amber-600">Dati incompleti: controlla date e nominale</td><td class="py-2 px-2">${actions(b)}</td></tr>`;
+                const priceCell = (v, tip, field) => `<button type="button" onclick="openBondModal('${b.id}')" title="${tip}" class="w-[5.5rem] px-1.5 py-0.5 text-center bg-amber-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-md hover:border-indigo-500">${v}</button>`;
+                const curTip = b.currPrice ? `Prezzo attuale${b.currAt ? ' (' + (b.priceSrc === 'ufficiale' ? 'prezzo ufficiale' : 'Borsa Italiana') + ' del ' + fmtDate(b.currAt) + ')' : ''}: clic per modificarlo` : 'Nessun prezzo attuale: clic per inserirlo';
+                const sub = v => `<div class="text-[10px] font-normal text-slate-500 dark:text-slate-400">${v}</div>`;
+                const zc = !b.freq || !b.rate;
+                return `<tr class="border-t border-slate-200 dark:border-slate-800">${desc}
+                    <td class="${tdc}">${b.isin ? `<button type="button" onclick="copyISIN('${escHtml(b.isin)}')" class="hover:underline" title="Clicca per copiare ISIN">${escHtml(b.isin)}</button>` : '—'}</td>
+                    <td class="${tdc}">${fmtDate(b.buyDate)}</td>
+                    <td class="${tdc} font-semibold">${fmtCurrency(b.nominal)}</td>
+                    <td class="${tdc}" title="Controvalore: ${fmtCurrency(m.controv)}">${priceCell(pc(b.buyPrice), 'Prezzo di acquisto: clic per modificare')}${sub(fmtCurrency(m.controv))}</td>
+                    <td class="${tdc}">${priceCell(b.currPrice ? pc(b.currPrice) : '—', curTip)}${sub(m.hasCur ? fmtCurrency(m.valNow) : '&nbsp;')}</td>
+                    <td class="${tdc}">${fmtDate(b.maturity)}</td>
+                    <td class="${tdc}">${zc ? 'zero coupon' : fmtNumber(b.rate, 3).replace(/,?0+$/, '') + '%'}</td>
+                    <td class="${tdc}" title="Tasso lordo × (1 − aliquota ${fmtNumber(m.t * 100, 1)}%)">${zc ? '—' : pc(b.rate * (1 - m.t))}</td>
+                    <td class="${tdc}" title="Rimanente da oggi: ${m.resid ? fmtYmd(m.resid) : 'scaduto'}">${fmtYmd(m.dur)}</td>
+                    <td class="${tdc}" title="Cedola lorda ${fmtCurrency(m.cpn)}, ${freqTxt(b.freq)}">${zc ? '—' : fmtCurrency(m.cpnNet)}${zc ? '' : sub(freqTxt(b.freq))}</td>
+                    <td class="${tdc}">${m.left}</td>
+                    <td class="${tdc} font-semibold">${zc ? '—' : fmtCurrency(m.couponsLeft)}</td>
+                    <td class="${tdc}" title="0,2% annuo sul valore di mercato${m.hasCur ? '' : ' (senza prezzo attuale uso il prezzo di acquisto)'}">${fmtCurrency(m.stampYear)}</td>
+                    <td class="${tdc} font-bold" title="Controvalore ${fmtCurrency(m.controv)} + rateo ${fmtCurrency(m.accrued)}${m.accruedAuto ? ' (calcolato)' : ''} + commissioni ${fmtCurrency(b.fee)}">${fmtCurrency(m.carico)}</td>
+                    <td class="${tdc}" title="Rimborso a 100 meno prezzo e commissioni, al netto della tassa sul guadagno di capitale. Il rateo non è incluso: ti torna con la prima cedola.">${sg(m.capNet)}</td>
+                    <td class="${tdc} font-bold" title="Cedole nette dopo l'acquisto + differenza a scadenza − rateo pagato${withStamp ? ' − bollo stimato fino a scadenza' : ''}">${sg(m.gain)}</td>
+                    <td class="${tdc}" title="Rendimento annuo netto composto (XIRR) dal giorno d'acquisto alla scadenza">${pct(m.irr)}</td>
+                    <td class="${tdc}" title="Se vendessi oggi al prezzo attuale: vendita (con rateo maturato) + cedole nette già incassate − prezzo di carico, al netto delle tasse">${m.matured ? 'scaduto' : sg(m.sale)}</td>
+                    <td class="py-2 px-2">${actions(b)}</td></tr>`;
+            }).join('');
+            const ok = rows.filter(r => !r.m.invalid), sm = f => ok.reduce((a, r) => a + f(r), 0);
+            const sale = ok.filter(r => r.m.sale !== null);
+            document.getElementById('bond-table-foot').innerHTML = ok.length ? `<tr class="font-bold bg-slate-50 dark:bg-slate-800/60"><td class="py-2 px-3 sticky left-0 z-10 bg-slate-50 dark:bg-slate-800 text-left">Totale</td><td></td><td></td><td class="py-2 px-3">${fmtCurrency(sm(r => r.b.nominal))}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="py-2 px-3">${fmtCurrency(sm(r => r.m.couponsLeft))}</td><td class="py-2 px-3">${fmtCurrency(sm(r => r.m.stampYear))}</td><td class="py-2 px-3">${fmtCurrency(sm(r => r.m.carico))}</td><td class="py-2 px-3">${sg(sm(r => r.m.capNet))}</td><td class="py-2 px-3">${sg(sm(r => r.m.gain))}</td><td></td><td class="py-2 px-3">${sale.length ? sg(sale.reduce((a, r) => a + r.m.sale, 0)) : '—'}</td><td></td></tr>` : '';
+            // vista compatta (telefono)
+            const cards = document.getElementById('bond-cards');
+            cards.innerHTML = rows.map(({ b, m }) => {
+                const kv = (k, v) => `<span class="text-slate-500 dark:text-slate-400">${k}</span><span class="text-right font-semibold">${v}</span>`;
+                if (m.invalid) return `<div class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs"><b>${escHtml(b.desc)}</b> — dati incompleti <button type="button" onclick="openBondModal('${b.id}')" class="ml-2 underline">modifica</button></div>`;
+                const zc = !b.freq || !b.rate;
+                return `<details class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <summary class="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none"><div class="min-w-0 flex-1"><div class="font-bold text-sm text-slate-900 dark:text-white truncate">${escHtml(b.desc)}${m.matured ? ' · scaduto' : ''}</div><div class="text-[11px] text-slate-500 dark:text-slate-400">scad. ${fmtDate(b.maturity)} · ${fmtCurrency(b.nominal)}</div></div><div class="text-right text-xs"><div class="text-slate-500 dark:text-slate-400">rend. netto</div><div>${pct(m.irr)}</div></div></summary>
+                    <div class="px-3 pb-3 pt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 text-xs border-t border-slate-100 dark:border-slate-800">
+                        ${kv('ISIN', escHtml(b.isin) || '—')}${kv('Acquisto', fmtDate(b.buyDate))}
+                        ${kv("Valore d'acquisto", pc(b.buyPrice))}${kv('Valore attuale', b.currPrice ? pc(b.currPrice) : '—')}
+                        ${kv('Tasso lordo / netto', zc ? 'zero coupon' : pc(b.rate) + ' / ' + pc(b.rate * (1 - m.t)))}${kv('Durata', fmtYmd(m.dur))}
+                        ${kv('Cedola netta', zc ? '—' : fmtCurrency(m.cpnNet) + ' ' + freqTxt(b.freq))}${kv('Cedole residue', m.left)}
+                        ${kv('Cedolare complessiva', zc ? '—' : fmtCurrency(m.couponsLeft))}${kv('Bollo annuo', fmtCurrency(m.stampYear))}
+                        ${kv('Prezzo di carico', fmtCurrency(m.carico))}${kv('Diff. a scadenza', sg(m.capNet))}
+                        ${kv('Guadagno finale', sg(m.gain))}${kv('Venduto oggi', m.matured ? 'scaduto' : sg(m.sale))}
+                    </div>
+                    <div class="px-3 pb-3 flex gap-2"><button type="button" onclick="openBondModal('${b.id}')" class="flex-1 px-3 py-2 text-xs font-semibold bg-slate-100 dark:bg-slate-800 rounded-lg">Modifica</button><button type="button" onclick="confirmDeleteBond('${b.id}')" class="px-3 py-2 text-xs font-semibold text-red-700 bg-red-50 dark:bg-red-950/40 dark:text-red-300 rounded-lg">Rimuovi</button></div></details>`;
+            }).join('');
+            const n = [];
+            if (rows.length) {
+                n.push('Importi in euro, al netto delle imposte: 12,5% su cedole e guadagni dei titoli di Stato (modificabile per ogni bond). Le minusvalenze non vengono compensate.');
+                n.push('Il rendimento annuo è un tasso composto netto (XIRR) dall\'acquisto alla scadenza, tenendo conto del rateo e delle cedole reali. Il bollo (0,2% annuo sul valore di mercato) è mostrato a parte e si sottrae dai calcoli solo con la spunta in alto.');
+                n.push('Descrizione, scadenza, tasso e prezzo vengono letti da Borsa Italiana (il prezzo si aggiorna col tasto «Prezzi» e insieme agli ETF). Senza prezzo attuale «venduto oggi» non è calcolabile. Sono stime, non consulenza fiscale.');
+                if (rows.some(r => r.b.indexed)) n.push('Alcuni titoli sono indicizzati all\'inflazione (es. BTP Italia): cedole e rimborso variano con l\'inflazione, quindi i valori mostrati sono solo indicativi.');
+            }
+            document.getElementById('bond-notes').innerHTML = n.map(x => `<p>${escHtml(x)}</p>`).join('');
+            if (window.lucide) lucide.createIcons();
         }
 
         // --- ANDAMENTO DEL PORTAFOGLIO (valore vs costo, dalle operazioni e dai prezzi di chiusura) ---
@@ -2360,6 +2764,7 @@
             renderPortfolioBar();
             renderKPIs();
             renderTable();
+            renderBonds();
             renderCedole();
             renderHist();
             renderOps();
@@ -3262,6 +3667,7 @@
             await refreshFx();
             saveToStorage();
             renderAll();
+            refreshBonds(false);
             if (need.length) console.log(`Anagrafica justETF aggiornata: ${metaOkCount}/${need.length}`);
             const metaFail = metaRes.length - metaOkCount;
             const firstErr = (pf.find(i => i.err) || {}).err;
