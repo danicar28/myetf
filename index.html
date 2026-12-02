@@ -3352,7 +3352,7 @@
                     <tr data-etf-id="${item.id}" class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
                         <!-- 1. Ticker (Sticky SX con sfondo verde Google Sheet #d9ead3 -> Link diretto justETF) -->
                         <td class="py-2 px-3 sticky left-0 z-10 bg-sheet-tickerBg dark:bg-sheet-tickerDark">
-                            <span class="etf-drag select-none cursor-grab text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm leading-none mr-0.5" style="touch-action:none" title="Trascina per cambiare l'ordine">⋮⋮</span><a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="${escHtml(item.name ? item.name + ' — apri scheda su justETF' : 'Apri scheda ' + item.ticker + ' su justETF')}">
+                            <span class="etf-drag select-none cursor-grab text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm leading-none absolute left-0.5 top-1/2 -translate-y-1/2 px-0.5" style="touch-action:none" title="Trascina per cambiare l'ordine">⋮⋮</span><a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="${escHtml(item.name ? item.name + ' — apri scheda su justETF' : 'Apri scheda ' + item.ticker + ' su justETF')}">
                                 ${item.ticker}
                             </a>
                         </td>
