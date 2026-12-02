@@ -58,6 +58,9 @@
         }
     </script>
     <style>
+        .etf-dragging { opacity: .45; }
+        .etf-drop-before { box-shadow: 0 -3px 0 0 #4f46e5; }
+        .etf-drop-after { box-shadow: 0 3px 0 0 #4f46e5; }
         html, body { max-width: 100%; overflow-x: clip; }
         /* Stile griglia Google Sheets nitido */
         .sheet-table {
@@ -787,8 +790,9 @@
                 ? `<span class="font-semibold ${dayUp ? up : down}" title="Variazione rispetto alla chiusura precedente">${dayUp ? '▲' : '▼'} ${fmtPrice(Math.abs(item.change))}${dayPct !== null ? ` (${dayPct >= 0 ? '+' : '−'}${fmtNumber(Math.abs(dayPct), 2)}%)` : ''}</span>` : '';
             const spark = (item.histDates && item.history.length > 1) ? generateSheetBlueLineSVG(item.history) : '';
             const row = (k, v, cls = '') => `<span class="text-slate-500 dark:text-slate-400">${k}</span><span class="text-right font-semibold ${cls}">${v}</span>`;
-            return `<details ${compactOpen.has(item.id) ? 'open' : ''} ontoggle="toggleCompactOpen('${item.id}', this.open)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+            return `<details data-etf-id="${item.id}" ${compactOpen.has(item.id) ? 'open' : ''} ontoggle="toggleCompactOpen('${item.id}', this.open)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
                 <summary class="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none">
+                    <span class="etf-drag select-none cursor-grab text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-base leading-none -mr-1" style="touch-action:none" title="Trascina per cambiare l'ordine">⋮⋮</span>
                     <div class="min-w-0 flex-1">
                         <div class="font-bold text-sm text-slate-900 dark:text-white"${nameTip(item)}>${item.ticker}</div>
                         <div class="text-[11px] text-slate-500 dark:text-slate-400">${fmtPrice(item.currPrice)} €${dayTxt ? ' · ' + dayTxt : ''}</div>
@@ -818,7 +822,6 @@
                         <button onclick="editETF('${item.id}')" class="flex-1 px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg">Modifica</button>
                         <button onclick="openTradesModal('${item.id}')" class="flex-1 px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg">Operazioni</button>
                         <button onclick="openInfoModal('${item.id}')" class="flex-1 px-3 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg">Info</button>
-                        <a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="flex-1 px-3 py-2 text-xs font-semibold text-center text-blue-700 dark:text-blue-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg">justETF</a>
                         <button onclick="confirmDeleteETF('${item.id}')" class="px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 hover:bg-red-100 dark:bg-red-950/60 dark:hover:bg-red-950 rounded-lg">Elimina</button>
                     </div>
                 </div>
@@ -3119,6 +3122,52 @@
         }
 
         // --- RENDERING COMPLETO ---
+        // --- Riordino ETF con trascinamento (mouse e touch) ---
+        (function () {
+            let drag = null;
+            const rowOf = el => el && el.closest ? el.closest('[data-etf-id]') : null;
+            function clear() { document.querySelectorAll('.etf-drop-before,.etf-drop-after,.etf-dragging').forEach(e => e.classList.remove('etf-drop-before', 'etf-drop-after', 'etf-dragging')); }
+            document.addEventListener('pointerdown', ev => {
+                const h = ev.target.closest && ev.target.closest('.etf-drag');
+                if (!h) return;
+                const row = rowOf(h); if (!row) return;
+                ev.preventDefault();
+                drag = { id: row.dataset.etfId, target: null, after: false, pid: ev.pointerId };
+                row.classList.add('etf-dragging');
+                try { h.setPointerCapture(ev.pointerId); } catch (e) {}
+            });
+            document.addEventListener('pointermove', ev => {
+                if (!drag || ev.pointerId !== drag.pid) return;
+                const row = rowOf(document.elementFromPoint(ev.clientX, ev.clientY));
+                document.querySelectorAll('.etf-drop-before,.etf-drop-after').forEach(e => e.classList.remove('etf-drop-before', 'etf-drop-after'));
+                drag.target = null;
+                const edge = 60;
+                if (ev.clientY < edge) window.scrollBy(0, -12); else if (ev.clientY > window.innerHeight - edge) window.scrollBy(0, 12);
+                if (!row || row.dataset.etfId === drag.id) return;
+                const r = row.getBoundingClientRect();
+                drag.after = ev.clientY > r.top + r.height / 2;
+                drag.target = row.dataset.etfId;
+                row.classList.add(drag.after ? 'etf-drop-after' : 'etf-drop-before');
+            });
+            function end(ev, cancel) {
+                if (!drag || ev.pointerId !== drag.pid) return;
+                const d = drag; drag = null; clear();
+                if (cancel || !d.target) return;
+                const from = portfolio.findIndex(i => i.id === d.id);
+                if (from < 0) return;
+                const [it] = portfolio.splice(from, 1);
+                const to = portfolio.findIndex(i => i.id === d.target);
+                if (to < 0) { portfolio.splice(from, 0, it); return; }
+                portfolio.splice(d.after ? to + 1 : to, 0, it);
+                saveToStorage();
+                renderAll();
+                if (window.lucide) lucide.createIcons();
+            }
+            document.addEventListener('pointerup', ev => end(ev, false));
+            document.addEventListener('pointercancel', ev => end(ev, true));
+            document.addEventListener('click', ev => { if (ev.target.closest && ev.target.closest('.etf-drag')) { ev.preventDefault(); ev.stopPropagation(); } }, true);
+        })();
+
         function renderAll() {
             renderPortfolioBar();
             renderKPIs();
@@ -3299,10 +3348,10 @@
                     : `<span class="text-[11px] ${item.err ? 'text-red-500' : 'text-slate-400'}" title="${(item.err || '').replace(/"/g, '')}">${item.err ? 'errore: apri per dettagli' : (getProxyPrefix() ? 'caricamento...' : 'imposta proxy')}</span>`;
 
                 return `
-                    <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
+                    <tr data-etf-id="${item.id}" class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
                         <!-- 1. Ticker (Sticky SX con sfondo verde Google Sheet #d9ead3 -> Link diretto justETF) -->
                         <td class="py-2 px-3 sticky left-0 z-10 bg-sheet-tickerBg dark:bg-sheet-tickerDark">
-                            <a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="${escHtml(item.name ? item.name + ' — apri scheda su justETF' : 'Apri scheda ' + item.ticker + ' su justETF')}">
+                            <span class="etf-drag select-none cursor-grab text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm leading-none mr-0.5" style="touch-action:none" title="Trascina per cambiare l'ordine">⋮⋮</span><a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="flex-1 px-3 py-2 text-xs font-semibold text-center text-blue-700 dark:text-blue-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg">justETF</a><a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="${escHtml(item.name ? item.name + ' — apri scheda su justETF' : 'Apri scheda ' + item.ticker + ' su justETF')}">
                                 ${item.ticker}
                             </a>
                         </td>
