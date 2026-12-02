@@ -274,7 +274,7 @@
                 <span id="bond-count" class="px-2 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 rounded-full">0</span>
                 <div class="ml-auto flex items-center gap-1.5">
                     <label class="flex items-center gap-1 px-2 py-1 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer select-none" title="Se attivo, il bollo (0,2% annuo sul valore di mercato) viene sottratto da guadagno finale e rendimento annuo">
-                        <input type="checkbox" id="bondStamp" checked onchange="renderBonds()" class="accent-indigo-600"> Includi bollo nei calcoli
+                        <input type="checkbox" id="bondStamp" checked onchange="renderBonds(); updateBondPreview()" class="accent-indigo-600"> Includi bollo nei calcoli
                     </label>
                     <button type="button" id="bond-refresh" onclick="refreshBonds(true)" title="Aggiorna i prezzi da Borsa Italiana" class="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Prezzi</button>
                     <button type="button" onclick="openBondModal()" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Aggiungi bond</button>
@@ -492,7 +492,7 @@
                 <h2 id="bond-modal-title" class="text-base font-bold text-slate-900 dark:text-white">Aggiungi bond</h2>
                 <button type="button" onclick="closeBondModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <form id="bond-form" onsubmit="saveBond(event)" class="p-6 space-y-4">
+            <form id="bond-form" onsubmit="saveBond(event)" oninput="bondFormInput(event)" onchange="bondFormInput(event)" class="p-6 space-y-4">
                 <input type="hidden" id="b-id">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Codice ISIN *</label><input type="text" id="b-isin" required placeholder="es. IT0005517195" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
@@ -502,6 +502,11 @@
                     <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Commissioni in € (facoltative)</label><input type="text" inputmode="decimal" id="b-fee" placeholder="0" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
                 </div>
                 <p id="b-hint" class="text-xs text-slate-500 dark:text-slate-400">Descrizione, scadenza, tasso, frequenza cedole e prezzo attuale vengono letti da Borsa Italiana al salvataggio.</p>
+                <div class="rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/60 dark:bg-indigo-950/30 p-3">
+                    <div class="text-xs font-semibold text-indigo-800 dark:text-indigo-300 mb-2">Anteprima (valori netti, come nella tabella)</div>
+                    <div id="b-prev" class="grid grid-cols-2 gap-2 text-xs"></div>
+                    <p id="b-prev-note" class="mt-2 text-[11px] text-slate-500 dark:text-slate-400"></p>
+                </div>
                 <details id="b-more" class="rounded-xl border border-slate-200 dark:border-slate-700">
                     <summary class="px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none">Dati del titolo (si compilano da soli: modificali solo se servono)</summary>
                     <div class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1919,9 +1924,76 @@
             set('fee', b && b.fee ? b.fee : '');
             document.getElementById('b-freq').value = b ? String(b.freq) : '';
             document.getElementById('b-more').open = false;
+            bondInfoCache = null; clearTimeout(bondInfoTimer);
+            document.getElementById('b-prev-note').textContent = '';
+            ['desc', 'maturity', 'rate', 'freq'].forEach(k => { delete document.getElementById('b-' + k).dataset.auto; });
+            updateBondPreview();
             document.getElementById('b-hint').textContent = 'Descrizione, scadenza, tasso, frequenza cedole e prezzo attuale vengono letti da Borsa Italiana al salvataggio.';
             const m = document.getElementById('bond-modal'); m.classList.remove('hidden'); m.classList.add('flex');
         }
+        // --- Anteprima nella maschera di inserimento ---
+        let bondInfoCache = null, bondInfoTimer = null;
+        const BOND_FREQ_TXT = { 0: 'zero coupon', 1: 'annuale', 2: 'semestrale', 4: 'trimestrale' };
+        function bondFormInput(ev) {
+            const t = ev && ev.target;
+            if (t && t.dataset && t.dataset.auto) delete t.dataset.auto;
+            if (t && t.id === 'b-isin' && ev.type === 'input') {
+                clearTimeout(bondInfoTimer);
+                const isin = t.value.trim().toUpperCase();
+                if (/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) && !document.getElementById('b-id').value) bondInfoTimer = setTimeout(() => autofillBondInfo(isin), 500);
+            }
+            updateBondPreview();
+        }
+        async function autofillBondInfo(isin) {
+            const note = document.getElementById('b-prev-note');
+            note.textContent = 'Leggo i dati del titolo da Borsa Italiana…';
+            let info;
+            try { info = await fetchBondInfo(isin); }
+            catch (e) {
+                if (document.getElementById('b-isin').value.trim().toUpperCase() === isin) note.textContent = 'Non riesco a leggere il titolo da Borsa Italiana (' + String(e.message || e).slice(0, 100) + '): apri «Dati del titolo» e compila scadenza, tasso e frequenza a mano per vedere l\'anteprima.';
+                return;
+            }
+            if (document.getElementById('b-isin').value.trim().toUpperCase() !== isin) return;
+            bondInfoCache = { isin, info };
+            const put = (k, v) => { const el = document.getElementById('b-' + k); if (v === null || v === undefined || v === '') return; if (el.value === '' || el.dataset.auto) { el.value = String(v).replace('.', ','); el.dataset.auto = '1'; } };
+            put('desc', info.desc); put('maturity', info.maturity); put('rate', info.rate); put('freq', info.freq);
+            updateBondPreview();
+        }
+        function updateBondPreview() {
+            const box = document.getElementById('b-prev'), note = document.getElementById('b-prev-note');
+            if (!box) return;
+            const g = k => document.getElementById('b-' + k).value;
+            const num = k => { const v = g(k).trim().replace(/\s/g, '').replace(',', '.'); if (v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : NaN; };
+            const tile = (k, v) => `<div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5"><div class="text-slate-500 dark:text-slate-400">${k}</div><div class="font-bold text-sm">${v}</div></div>`;
+            const labels = ['Cedola netta', 'Differenza con saldo a scadenza', 'Guadagno finale', 'Rendimento annuo netto (sul carico)'];
+            const empty = () => { box.innerHTML = labels.map(l => tile(l, '—')).join(''); };
+            const nominal = num('nominal'), buyPrice = num('buyPrice'), rate = num('rate'), fee = num('fee'), acc = num('accrued'), tax = num('tax'), cur = num('currPrice');
+            const buyDate = g('buyDate'), maturity = g('maturity'), freqStr = g('freq');
+            const miss = [];
+            if (!buyDate) miss.push('data acquisto');
+            if (!(nominal > 0)) miss.push('nominale');
+            if (buyPrice === null || Number.isNaN(buyPrice)) miss.push('prezzo d\'acquisto');
+            if (!maturity) miss.push('scadenza');
+            if (rate === null || Number.isNaN(rate)) miss.push('tasso cedolare');
+            else if (rate > 0 && freqStr === '') miss.push('frequenza cedole');
+            if ([acc, fee, tax, cur].some(Number.isNaN)) miss.push('un valore numerico non valido');
+            if (miss.length) { empty(); if (!note.textContent.startsWith('Leggo') && !note.textContent.startsWith('Non riesco')) note.textContent = 'Per l\'anteprima mancano: ' + miss.join(', ') + '.'; return; }
+            if (maturity <= buyDate) { empty(); note.textContent = 'La scadenza deve essere successiva alla data di acquisto.'; return; }
+            const infoPrice = bondInfoCache && bondInfoCache.isin === g('isin').trim().toUpperCase() && bondInfoCache.info.price > 0 ? bondInfoCache.info.price : null;
+            const b = sanitizeBond({ desc: 'x', isin: g('isin'), buyDate, maturity, nominal, buyPrice, rate, freq: rate === 0 ? 0 : Number(freqStr), fee: fee || 0, accrued: acc, currPrice: cur !== null ? cur : infoPrice, tax });
+            if (!b) { empty(); return; }
+            const stamp = document.getElementById('bondStamp').checked, m = bondMetrics(b, stamp);
+            if (m.invalid) { empty(); return; }
+            const col = v => v >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
+            const sg = v => `<span class="${col(v)}">${v > 0 ? '+' : ''}${fmtCurrency(v)}</span>`;
+            const zc = !b.freq || !b.rate;
+            box.innerHTML = tile('Cedola netta', zc ? 'zero coupon' : `${fmtCurrency(m.cpnNet)} <span class="text-[10px] font-normal text-slate-500">${BOND_FREQ_TXT[b.freq]}</span>`) +
+                tile('Differenza con saldo a scadenza (netto)', sg(m.capNet)) +
+                tile('Guadagno finale (netto)', sg(m.gain)) +
+                tile('Rendimento annuo netto (sul carico)', `<span class="${col(m.yld)}">${m.yld > 0 ? '+' : ''}${fmtNumber(m.yld * 100, 2)}%</span>`);
+            note.textContent = `Prezzo di carico ${fmtCurrency(m.carico)} (rateo ${fmtCurrency(m.accrued)}${m.accruedAuto ? ' calcolato' : ''}) · durata ${fmtYmd(m.dur)} · ${stamp ? 'bollo incluso' : 'bollo escluso'} · aliquota ${fmtNumber(m.t * 100, 1)}%.`;
+        }
+
         function closeBondModal() { const m = document.getElementById('bond-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
 
         // --- Dati dei bond da Borsa Italiana (scheda del titolo + prezzo) ---
@@ -2007,6 +2079,12 @@
             const list = curBonds(), id = g('id'), old = id ? list.find(x => x.id === id) : null;
             let indexed = old && old.indexed, issuer = old && old.issuer, priceSrc = old && old.priceSrc, priceDay = '', infoPrice = null;
             const userCur = cur !== null;
+            if (bondInfoCache && bondInfoCache.isin === isin) {
+                const ci = bondInfoCache.info;
+                if (indexed === undefined || indexed === null) indexed = ci.indexed;
+                issuer = issuer || ci.issuer;
+                if (ci.price > 0) infoPrice = { price: ci.price, day: ci.priceDay, src: 'ufficiale' };
+            }
             const needInfo = !desc || !maturity || rate === null || (rate > 0 && freqStr === '');
             const btn = document.getElementById('b-save'), label = btn.textContent;
             btn.disabled = true; btn.textContent = 'Recupero dati da Borsa Italiana…';
