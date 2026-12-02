@@ -58,6 +58,15 @@
         }
     </script>
     <style>
+        /* Barre di scorrimento orizzontali sottili, nei colori del tema */
+        .overflow-x-auto { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+        .dark .overflow-x-auto { scrollbar-color: #475569 transparent; }
+        .overflow-x-auto::-webkit-scrollbar { height: 6px; background: transparent; }
+        .overflow-x-auto::-webkit-scrollbar-track { background: transparent; }
+        .overflow-x-auto::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .overflow-x-auto::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .dark .overflow-x-auto::-webkit-scrollbar-thumb { background: #475569; }
+        .dark .overflow-x-auto::-webkit-scrollbar-thumb:hover { background: #64748b; }
         .etf-dragging { opacity: .45; }
         .etf-drop-before { box-shadow: 0 -3px 0 0 #4f46e5; }
         .etf-drop-after { box-shadow: 0 3px 0 0 #4f46e5; }
