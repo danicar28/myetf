@@ -2002,7 +2002,8 @@
             const num = k => { const v = g(k).trim().replace(/\s/g, '').replace(',', '.'); if (v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : NaN; };
             const tile = (k, v) => `<div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2.5 py-1.5"><div class="text-slate-500 dark:text-slate-400">${k}</div><div class="font-bold text-sm">${v}</div></div>`;
             const labels = ['Cedola netta', 'Differenza con saldo a scadenza', 'Guadagno finale', 'Rendimento annuo netto (sul carico)'];
-            const empty = () => { box.innerHTML = labels.map(l => tile(l, '—')).join(''); };
+            const matTile = () => { const mt = g('maturity'), ds = g('desc').trim(); return tile('Scadenza' + (ds ? ' · ' + escHtml(ds) : ''), mt ? fmtDate(mt) : '—').replace('<div class="rounded-lg', '<div class="col-span-2 rounded-lg'); };
+            const empty = () => { box.innerHTML = matTile() + labels.map(l => tile(l, '—')).join(''); };
             const nominal = num('nominal'), buyPrice = num('buyPrice'), rate = num('rate'), fee = num('fee'), acc = num('accrued'), tax = num('tax'), cur = num('currPrice');
             const buyDate = g('buyDate'), maturity = g('maturity'), freqStr = g('freq');
             const miss = [];
@@ -2023,7 +2024,7 @@
             const col = v => v >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
             const sg = v => `<span class="${col(v)}">${v > 0 ? '+' : ''}${fmtCurrency(v)}</span>`;
             const zc = !b.freq || !b.rate;
-            box.innerHTML = tile('Cedola netta', zc ? 'zero coupon' : `${fmtCurrency(m.cpnNet)} <span class="text-[10px] font-normal text-slate-500">${BOND_FREQ_TXT[b.freq]}</span>`) +
+            box.innerHTML = matTile() + tile('Cedola netta', zc ? 'zero coupon' : `${fmtCurrency(m.cpnNet)} <span class="text-[10px] font-normal text-slate-500">${BOND_FREQ_TXT[b.freq]}</span>`) +
                 tile('Differenza con saldo a scadenza (netto)', sg(m.capNet)) +
                 tile('Guadagno finale (netto)', sg(m.gain)) +
                 tile('Rendimento annuo netto (sul carico)', `<span class="${col(m.yld)}">${m.yld > 0 ? '+' : ''}${fmtNumber(m.yld * 100, 2)}%</span>`);
@@ -2608,8 +2609,9 @@
                     gross += amt;
                     perMonth[idx] += net ? amt * (1 - tax) : amt;
                 });
-                const yieldPct = item.currPrice > 0 ? (gross / (item.shares * item.currPrice) * 100) : null;
-                return { item, label: item.ticker, state: 'ok', perMonth, total: perMonth.reduce((a, b) => a + b, 0), yieldPct, count: ev.length, short: ev.length < (expected[item.dividend] || 1) };
+                const yAmt = net ? gross * (1 - tax) : gross;
+                const yieldPct = item.currPrice > 0 ? (yAmt / (item.shares * item.currPrice) * 100) : null;
+                return { item, label: item.ticker, state: 'ok', perMonth, yAmt, total: perMonth.reduce((a, b) => a + b, 0), yieldPct, count: ev.length, short: ev.length < (expected[item.dividend] || 1) };
             });
             bondList.forEach(b => {
                 const m = bondMetrics(b, false), perMonth = Array(12).fill(0);
@@ -2619,24 +2621,24 @@
                     const idx = months.findIndex(x => x.key === d.slice(0, 7));
                     if (idx >= 0) { perMonth[idx] += net ? m.cpnNet : m.cpn; n++; }
                 });
-                const held = m.valNow !== null && m.valNow !== undefined ? m.valNow : m.controv, grossYear = b.nominal * b.rate / 100;
-                rows.push({ isBond: true, item: null, label: b.desc, state: 'ok', perMonth, total: perMonth.reduce((a, c) => a + c, 0), yieldPct: held > 0 ? grossYear / held * 100 : null, held, grossYear, count: n, short: false });
+                const held = m.valNow !== null && m.valNow !== undefined ? m.valNow : m.controv, grossYear = b.nominal * b.rate / 100, yAmt = net && m.cpn > 0 ? grossYear * (m.cpnNet / m.cpn) : grossYear;
+                rows.push({ isBond: true, item: null, label: b.desc, state: 'ok', perMonth, total: perMonth.reduce((a, c) => a + c, 0), yieldPct: held > 0 ? yAmt / held * 100 : null, held, grossYear, yAmt, count: n, short: false });
             });
             const ok = rows.filter(r => r.state === 'ok');
             const monthTot = months.map((_, k) => ok.reduce((a, r) => a + r.perMonth[k], 0));
             const grand = monthTot.reduce((a, b) => a + b, 0);
             const pending = rows.filter(r => r.state === 'loading').length;
             const heldValue = ok.reduce((a, r) => a + (r.isBond ? r.held : r.item.shares * r.item.currPrice), 0);
-            const grossGrand = ok.reduce((a, r) => a + (r.isBond ? r.grossYear : (r.yieldPct !== null ? r.yieldPct / 100 * r.item.shares * r.item.currPrice : 0)), 0);
+            const grossGrand = ok.reduce((a, r) => a + (r.yAmt || 0), 0);
             const tile = (k, v) => `<div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 px-3 py-2"><div class="text-slate-500 dark:text-slate-400">${k}</div><div class="font-bold text-sm text-slate-900 dark:text-white">${v}</div></div>`;
             sumEl.innerHTML = tile('Totale stimato 12 mesi' + (net ? ' (netto)' : ' (lordo)'), pending && !ok.length ? '…' : fmtCurrency(grand)) +
                 tile('Media mensile', pending && !ok.length ? '…' : fmtCurrency(grand / 12)) +
-                tile('Rendimento da dividendo (lordo)', heldValue > 0 ? fmtNumber(grossGrand / heldValue * 100, 2) + '%' : '—');
+                tile('Rendimento da dividendo (' + (net ? 'netto' : 'lordo') + ')', heldValue > 0 ? fmtNumber(grossGrand / heldValue * 100, 2) + '%' : '—');
             const mny = v => v > 0 ? (privacyOn ? '•••' : fmtNumber(v, 2)) : '';
             const th = 'px-1.5 py-1.5 text-slate-500 dark:text-slate-400 font-medium';
             const stick = 'sticky left-0 z-10 bg-white dark:bg-slate-900 px-2 py-1.5 text-left';
             body.innerHTML = `<table class="w-full border-collapse text-center text-[11px] sm:text-xs whitespace-nowrap">
-                <thead><tr><th class="${stick} font-medium text-slate-500 dark:text-slate-400">ETF / Bond</th>${months.map(m => `<th class="${th}">${m.label}</th>`).join('')}<th class="px-2 py-1.5 font-bold">Totale</th><th class="${th}">Rend. lordo</th></tr></thead>
+                <thead><tr><th class="${stick} font-medium text-slate-500 dark:text-slate-400">ETF / Bond</th>${months.map(m => `<th class="${th}">${m.label}</th>`).join('')}<th class="px-2 py-1.5 font-bold">Totale</th><th class="${th}">Rend. ${net ? 'netto' : 'lordo'}</th></tr></thead>
                 <tbody>${rows.map(r => r.state !== 'ok'
                     ? `<tr><td class="${stick} font-semibold">${escHtml(r.label)}${r.isBond ? ' <span class="text-[9px] font-bold text-emerald-700 dark:text-emerald-400">bond</span>' : ''}</td><td colspan="14" class="py-1.5 text-left px-2 text-slate-500 dark:text-slate-400">${r.state === 'loading' ? 'Recupero dello storico…' : r.state === 'err' ? 'Storico dividendi non disponibile' : 'Cambio non disponibile'}</td></tr>`
                     : `<tr class="border-t border-slate-200 dark:border-slate-800"><td class="${stick} font-semibold">${escHtml(r.label)}${r.isBond ? ' <span class="text-[9px] font-bold text-emerald-700 dark:text-emerald-400">bond</span>' : ''}${r.short ? ` <span class="text-amber-600" title="Nell'ultimo anno ho trovato ${r.count} cedole, meno di quelle attese per un ETF ${r.item.dividend.toLowerCase()}: storico incompleto o ETF recente, la stima può essere bassa.">⚠</span>` : ''}</td>
