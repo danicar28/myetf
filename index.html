@@ -465,10 +465,10 @@
                 <div id="al-bar"></div>
                 <div id="al-cats" class="space-y-2"></div>
                 <div id="al-pos"></div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div id="al-eq"></div><div id="al-ladder"></div></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4"><div id="al-eq"></div><div id="al-bt"></div><div id="al-ladder"></div></div>
                 <div id="al-diag" class="space-y-1.5"></div>
             </div>
-            <p class="px-4 pb-3 text-xs text-slate-500 dark:text-slate-400">I pesi sono sul valore di mercato attuale (ETF: quote × prezzo; bond: nominale × prezzo attuale, o prezzo d'acquisto se manca). La classificazione è automatica (nome del fondo e focus di justETF) e puoi correggerla dal modulo ETF. I criteri sono regole generali di diversificazione, non una consulenza: il «giusto» equilibrio dipende da obiettivi, orizzonte e tolleranza al rischio.</p>
+            <p class="px-4 pb-3 text-xs text-slate-500 dark:text-slate-400">I pesi sono sul valore di mercato attuale (ETF: quote × prezzo; bond: nominale × prezzo attuale, o prezzo d'acquisto se manca). I bond diretti di un Paese non sviluppato (dal codice ISIN) contano come «mercati emergenti». La classificazione è automatica (nome del fondo e focus di justETF) e puoi correggerla dal modulo ETF. I criteri sono regole generali di diversificazione, non una consulenza: il «giusto» equilibrio dipende da obiettivi, orizzonte e tolleranza al rischio.</p>
         </section>
     </main>
 
@@ -542,6 +542,7 @@
                         <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Valore attuale: prezzo %</label><input type="text" inputmode="decimal" id="b-currPrice" placeholder="automatico" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
                         <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Rateo pagato all'acquisto in €</label><input type="text" inputmode="decimal" id="b-accrued" placeholder="vuoto = calcolato" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
                         <div><label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Aliquota fiscale %</label><input type="text" inputmode="decimal" id="b-tax" placeholder="vuoto = 12,5 (titoli di Stato)" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"></div>
+                        <label class="sm:col-span-2 flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none"><input type="checkbox" id="b-emerging" class="accent-indigo-600"> Emittente di un Paese emergente (per il report di allocazione)</label>
                     </div>
                 </details>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Aliquota: 12,5% per titoli di Stato italiani e esteri in «white list»; per altri emittenti di solito 26%. Ogni acquisto dello stesso titolo è una riga a sé.</p>
@@ -1852,6 +1853,7 @@
             const cp = numOrNull(raw.currPrice); if (cp !== null && cp > 0) { b.currPrice = cp; if (isoOk(raw.currAt)) b.currAt = raw.currAt; }
             const tx = numOrNull(raw.tax); if (tx !== null && tx >= 0 && tx <= 100) b.tax = tx;
             if (raw.indexed === true) b.indexed = true;
+            if (raw.emerging === true) b.emerging = true;
             { const is = cleanStr(raw.issuer, 60); if (is) b.issuer = is; }
             if (['borsa', 'ufficiale'].includes(raw.priceSrc)) b.priceSrc = raw.priceSrc;
             return b;
@@ -1949,6 +1951,7 @@
             ['nominal', 'buyPrice', 'rate', 'currPrice', 'accrued', 'tax'].forEach(k => set(k, b ? b[k] : ''));
             set('fee', b && b.fee ? b.fee : '');
             document.getElementById('b-freq').value = b ? String(b.freq) : '';
+            document.getElementById('b-emerging').checked = !!(b && b.emerging);
             document.getElementById('b-more').open = false;
             bondInfoCache = null; clearTimeout(bondInfoTimer);
             document.getElementById('b-prev-note').textContent = '';
@@ -2160,7 +2163,7 @@
                 if (maturity <= g('buyDate')) return bad('La scadenza deve essere successiva alla data di acquisto');
                 const freq = rate === 0 ? 0 : Number(freqStr);
                 if (rate > 0 && !freq) return bad('Con un tasso cedolare maggiore di 0 serve la frequenza delle cedole');
-                const raw = { id: id || undefined, desc, isin, buyDate: g('buyDate'), maturity, nominal, buyPrice, rate, freq, fee: fee || 0, accrued: acc, currPrice: cur, tax, indexed: !!indexed, issuer, priceSrc,
+                const raw = { id: id || undefined, desc, isin, buyDate: g('buyDate'), maturity, nominal, buyPrice, rate, freq, fee: fee || 0, accrued: acc, currPrice: cur, tax, indexed: !!indexed, emerging: document.getElementById('b-emerging').checked, issuer, priceSrc,
                     currAt: cur !== null ? ((old && old.currPrice === cur && old.currAt) ? old.currAt : (priceDay || new Date().toLocaleDateString('sv-SE'))) : '' };
                 const b = sanitizeBond(raw);
                 if (!b) return bad('Dati non validi');
@@ -2286,6 +2289,26 @@
             if (/japan|pacific|asia|china|india|korea|taiwan/.test(t)) return 'Asia / Pacifico';
             return 'Altro / non classificato';
         }
+        function bondTheme(item) {
+            const t = etfFocusText(item);
+            if (/emerging|\bem markets?\b|\bem\b/.test(t)) return 'Mercati emergenti';
+            if (/high yield|speculative|\bjunk\b/.test(t)) return 'High yield (societari)';
+            if (/inflation|linked|\btips\b/.test(t)) return 'Indicizzati all\'inflazione';
+            if (/corporate|credit|investment grade|societar/.test(t)) return 'Societari investment grade';
+            if (/treasur|government|govt|sovereign|\bbtp\b|\bgilts?\b|\bbund/.test(t)) return 'Governativi';
+            if (/aggregate|global bond|universal/.test(t)) return 'Aggregate / misti';
+            return 'Altri obbligazionari';
+        }
+        const DEVELOPED_ISIN = ['IT', 'DE', 'FR', 'ES', 'NL', 'BE', 'AT', 'FI', 'IE', 'PT', 'GR', 'LU', 'SI', 'SK', 'EE', 'LV', 'LT', 'US', 'GB', 'JP', 'CA', 'AU', 'NZ', 'CH', 'SE', 'DK', 'NO'];
+        function bondDirectTheme(b) {
+            const c = (b.isin || '').slice(0, 2);
+            if (b.emerging) return 'Mercati emergenti';
+            if (b.indexed) return 'Indicizzati all\'inflazione';
+            if (c === 'IT') return 'Titoli di Stato italiani';
+            if (DEVELOPED_ISIN.includes(c)) return 'Titoli di Stato esteri (Paesi sviluppati)';
+            if (c === 'XS' || c === 'EU') return 'Altri / sovranazionali';
+            return 'Mercati emergenti';
+        }
         function allocPositions() {
             const out = [], noPrice = [], bondMap = {};
             portfolio.forEach(it => {
@@ -2293,7 +2316,7 @@
                 const v = it.shares * it.currPrice;
                 if (!(v > 0)) { noPrice.push(it.ticker); return; }
                 const cat = etfCategory(it);
-                out.push({ kind: 'ETF', label: it.ticker, name: it.name || '', value: v, cat, theme: cat === 'AZIONARIO' ? equityTheme(it) : null, ter: it.ter || 0 });
+                out.push({ kind: 'ETF', label: it.ticker, name: it.name || '', value: v, cat, theme: cat === 'AZIONARIO' ? equityTheme(it) : cat === 'OBBLIGAZIONARIO' ? bondTheme(it) : null, ter: it.ter || 0 });
             });
             curBonds().forEach(b => {
                 const m = bondMetrics(b, false);
@@ -2301,7 +2324,7 @@
                 const hasP = m.valNow !== null && m.valNow !== undefined, v = hasP ? m.valNow : m.controv;
                 if (!hasP) noPrice.push(b.desc + ' (uso prezzo d\'acquisto)');
                 const key = b.isin || b.desc;
-                if (!bondMap[key]) { bondMap[key] = { kind: 'Bond', label: b.desc, value: 0, cat: 'OBBLIGAZIONARIO', country: (b.isin || '').slice(0, 2), maturity: b.maturity, resYears: m.resYears, theme: null, ter: 0 }; out.push(bondMap[key]); }
+                if (!bondMap[key]) { bondMap[key] = { kind: 'Bond', label: b.desc, value: 0, cat: 'OBBLIGAZIONARIO', country: (b.isin || '').slice(0, 2), maturity: b.maturity, resYears: m.resYears, theme: bondDirectTheme(b), ter: 0 }; out.push(bondMap[key]); }
                 bondMap[key].value += v;
             });
             return { pos: out, noPrice };
@@ -2312,7 +2335,7 @@
             document.getElementById('al-profile').value = allocProfile();
             const { pos, noPrice } = allocPositions();
             const total = pos.reduce((a, p) => a + p.value, 0);
-            const ids = ['al-bar', 'al-cats', 'al-pos', 'al-eq', 'al-ladder', 'al-diag'];
+            const ids = ['al-bar', 'al-cats', 'al-pos', 'al-eq', 'al-bt', 'al-ladder', 'al-diag'];
             if (!(total > 0)) {
                 sumEl.innerHTML = ''; ids.forEach(i => { document.getElementById(i).innerHTML = ''; });
                 document.getElementById('al-bar').innerHTML = '<p class="py-4 text-center text-xs text-slate-500 dark:text-slate-400">Nessuna posizione con prezzo: aggiungi ETF con quote o bond per vedere come è ripartito il portafoglio.</p>';
@@ -2329,10 +2352,27 @@
                 tile('Bond', `${fmtCurrency(bondV)} <span class="font-semibold text-slate-500">(${pc(bondV)})</span>`) + tile('Posizioni', String(pos.length));
             document.getElementById('al-bar').innerHTML = `<div class="flex h-5 w-full overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">${cats.map(k => `<div style="width:${byCat[k].value / total * 100}%;background:${ALLOC_CATS[k].color}" title="${ALLOC_CATS[k].label} ${pc(byCat[k].value)}"></div>`).join('')}</div>
                 <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">${cats.map(k => `<span><span class="inline-block w-2.5 h-2.5 rounded-sm align-middle mr-1" style="background:${ALLOC_CATS[k].color}"></span>${ALLOC_CATS[k].label} <b>${pc(byCat[k].value)}</b></span>`).join('')}</div>`;
+            {
+                const pf = allocProfile(), tEq = ALLOC_PROFILES[pf], baseV = total - byCat.MATERIE_PRIME.value;
+                if (baseV > 0) {
+                    const eqS = (byCat.AZIONARIO.value + byCat.IMMOBILIARE.value) / baseV * 100, gapP = eqS - tEq, ag = Math.abs(gapP);
+                    const seg = (e) => `<div class="flex h-3 w-full overflow-hidden rounded border border-slate-200 dark:border-slate-700"><div style="width:${e}%;background:#1155cc"></div><div style="width:${100 - e}%;background:#059669"></div></div>`;
+                    const verdict = ag <= 5 ? ['In linea con il profilo', 'text-emerald-600 dark:text-emerald-400'] : [`${fmtNumber(ag, 0)} punti ${gapP > 0 ? 'in più' : 'in meno'} di azioni rispetto al profilo`, ag <= 10 ? 'text-sky-600 dark:text-sky-400' : 'text-amber-600 dark:text-amber-400'];
+                    document.getElementById('al-bar').innerHTML += `<div class="mt-4 text-xs"><div class="font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Confronto con il profilo «${pf}» <span class="font-normal text-slate-500">(oro e materie prime esclusi)</span></div>
+                        <div class="grid grid-cols-[4.5rem_1fr_auto] items-center gap-x-2 gap-y-1.5"><span>Tuo</span>${seg(eqS)}<span class="font-semibold text-right">${fmtNumber(eqS, 0)}% azioni · ${fmtNumber(100 - eqS, 0)}% difensivo</span>
+                        <span>Obiettivo</span>${seg(tEq)}<span class="font-semibold text-right">${tEq}% azioni · ${100 - tEq}% difensivo</span></div>
+                        <div class="mt-1.5 font-semibold ${verdict[1]}">${verdict[0]}</div></div>`;
+                }
+            }
             document.getElementById('al-cats').innerHTML = cats.map(k => {
                 const list = byCat[k].items.slice().sort((a, b) => b.value - a.value);
+                let extra = '';
+                if (k === 'OBBLIGAZIONARIO') {
+                    const dV = list.filter(p => p.kind === 'Bond').reduce((a, p) => a + p.value, 0), eV = byCat[k].value - dV;
+                    extra = `<div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-slate-700 dark:text-slate-200"><span>Bond diretti <b>${fmtCurrency(dV)}</b> <span class="text-slate-500">(${pc(dV)})</span></span><span>ETF obbligazionari <b>${fmtCurrency(eV)}</b> <span class="text-slate-500">(${pc(eV)})</span></span></div>`;
+                }
                 return `<div class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2"><div class="flex items-center justify-between text-sm"><span class="font-semibold text-slate-900 dark:text-white"><span class="inline-block w-2.5 h-2.5 rounded-sm align-middle mr-1.5" style="background:${ALLOC_CATS[k].color}"></span>${ALLOC_CATS[k].label}</span><span class="font-bold">${fmtCurrency(byCat[k].value)} <span class="text-slate-500 font-semibold">· ${pc(byCat[k].value)}</span></span></div>
-                    <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">${list.map(p => `${escHtml(p.label)}${p.kind === 'Bond' ? ' <span class="text-emerald-700 dark:text-emerald-400">(bond)</span>' : ''} <b>${pc(p.value)}</b>`).join(' · ')}</div></div>`;
+                    <div class="mt-1 text-xs text-slate-500 dark:text-slate-400">${list.map(p => `${escHtml(p.label)}${p.kind === 'Bond' ? ' <span class="text-emerald-700 dark:text-emerald-400">(bond)</span>' : ''} <b>${pc(p.value)}</b>`).join(' · ')}</div>${extra}</div>`;
             }).join('');
             // posizioni principali
             const top = pos.slice().sort((a, b) => b.value - a.value);
@@ -2342,6 +2382,10 @@
             const eq = pos.filter(p => p.cat === 'AZIONARIO'), eqV = byCat.AZIONARIO.value, themes = {};
             eq.forEach(p => { themes[p.theme] = (themes[p.theme] || 0) + p.value; });
             document.getElementById('al-eq').innerHTML = eqV > 0 ? `<div class="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Azionario per area / tema <span class="font-normal text-slate-500">(stima dal nome)</span></div>` + Object.entries(themes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="flex items-center gap-2 text-xs py-0.5"><span class="w-36 truncate">${escHtml(k)}</span><div class="flex-1 h-2.5 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full" style="width:${v / eqV * 100}%;background:#1155cc"></div></div><span class="w-14 text-right font-semibold">${fmtNumber(v / eqV * 100, 0)}%</span></div>`).join('') : '';
+            // obbligazionario per tipo (bond diretti + ETF)
+            const bcls = pos.filter(p => p.cat === 'OBBLIGAZIONARIO'), bclsV = byCat.OBBLIGAZIONARIO.value, bthemes = {};
+            bcls.forEach(p => { const k = (p.kind === 'Bond' ? 'Bond: ' : 'ETF: ') + p.theme; bthemes[k] = (bthemes[k] || 0) + p.value; });
+            document.getElementById('al-bt').innerHTML = bclsV > 0 ? `<div class="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Obbligazionario per tipo <span class="font-normal text-slate-500">(% della parte obbligazionaria)</span></div>` + Object.entries(bthemes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="flex items-center gap-2 text-xs py-0.5"><span class="w-44 truncate" title="${escHtml(k)}">${escHtml(k)}</span><div class="flex-1 h-2.5 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden"><div class="h-full" style="width:${v / bclsV * 100}%;background:#059669"></div></div><span class="w-12 text-right font-semibold">${fmtNumber(v / bclsV * 100, 0)}%</span></div>`).join('') : '';
             // scadenze bond
             const bonds = pos.filter(p => p.kind === 'Bond'), ladder = {};
             bonds.forEach(p => { const y = p.maturity.slice(0, 4); ladder[y] = (ladder[y] || 0) + p.value; });
@@ -2380,6 +2424,16 @@
                 if (mc[1] / bV > 0.95 && bonds.length >= 1) add('info', `Tutti i bond diretti sono emessi da ${mc[0] === 'IT' ? 'Italia' : 'un solo Paese (' + mc[0] + ')'}: il rischio emittente è concentrato su un solo Stato.`);
                 const soon = bonds.filter(p => p.resYears <= 1).reduce((a, p) => a + p.value, 0) / bV * 100;
                 if (soon > 50) add('info', `Il ${fmtNumber(soon, 0)}% dei bond scade entro 12 mesi: dovrai reinvestire presto, con i tassi del momento.`);
+            }
+            if (bclsV > 0) {
+                const dV = bcls.filter(p => p.kind === 'Bond').reduce((a, p) => a + p.value, 0), eV = bclsV - dV;
+                const em = bcls.filter(p => p.theme === 'Mercati emergenti').reduce((a, p) => a + p.value, 0) / bclsV * 100;
+                const risky = bcls.filter(p => p.theme === 'Mercati emergenti' || p.theme === 'High yield (societari)').reduce((a, p) => a + p.value, 0) / bclsV * 100;
+                if (dV > 0 && eV > 0) add('info', `Parte obbligazionaria: ${fmtNumber(dV / bclsV * 100, 0)}% bond diretti e ${fmtNumber(eV / bclsV * 100, 0)}% ETF. I bond diretti hanno una scadenza e rimborsano a 100 se li tieni fino alla fine; gli ETF no: non hanno scadenza e il prezzo oscilla sempre.`);
+                else if (dV > 0) add('info', 'La parte obbligazionaria è fatta solo di bond diretti: hai scadenza e rimborso a 100, ma meno diversificazione rispetto a un ETF.');
+                else add('info', 'La parte obbligazionaria è fatta solo di ETF: non ha una scadenza e il prezzo oscilla sempre con i tassi.');
+                if (risky > 30) add('warn', `Obbligazioni emergenti e high yield valgono il ${fmtNumber(risky, 0)}% della parte obbligazionaria (emergenti ${fmtNumber(em, 0)}%): rendono di più ma in momenti di tensione si muovono più come azioni, riducendo l'effetto difensivo.`);
+                else if (risky > 0) add('ok', `Obbligazioni emergenti e high yield al ${fmtNumber(risky, 0)}% della parte obbligazionaria (emergenti ${fmtNumber(em, 0)}%): quota contenuta.`);
             }
             const etfOnly = pos.filter(p => p.kind === 'ETF');
             if (etfOnly.length) {
