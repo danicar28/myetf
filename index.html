@@ -2321,7 +2321,7 @@
             const t = etfFocusText(item);
             if (/gold|silver|precious|commodit|\boro\b|\bmetals?\b/.test(t)) return 'MATERIE_PRIME';
             if (/money market|monetari|overnight|€str|\bester\b|ultra[- ]short/.test(t) && !/equity/.test(t)) return 'MONETARIO';
-            if (/real estate|\breits?\b|immobil|property/.test(t)) return 'IMMOBILIARE';
+            if (/real estate|\breits?\b|immobil|property|\bepra\b|nareit/.test(t)) return 'IMMOBILIARE';
             if (item.assetType === 'OBBLIGAZIONARIO' || /\bbonds?\b|treasur|government|corporate|aggregate|high yield|obbligaz|\bcredit\b|\bgilts?\b/.test(t)) return 'OBBLIGAZIONARIO';
             return 'AZIONARIO';
         }
