@@ -205,7 +205,6 @@
                     <option value="OBBLIGAZIONARIO">Obbligazionario</option>
                     <option value="MATERIE_PRIME">Materie prime / Oro</option>
                     <option value="MONETARIO">Monetario</option>
-                    <option value="IMMOBILIARE">Immobiliare</option>
                 </select>
 
                 <select id="filterCedola" onchange="renderTable()" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -524,7 +523,7 @@
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Categoria per il report di allocazione</label>
-                    <select id="f-cat" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"><option value="">Automatica (dal nome e dal focus di justETF)</option><option value="AZIONARIO">Azionario</option><option value="OBBLIGAZIONARIO">Obbligazionario</option><option value="MATERIE_PRIME">Materie prime / Oro</option><option value="MONETARIO">Monetario / liquidità</option><option value="IMMOBILIARE">Immobiliare</option></select>
+                    <select id="f-cat" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none text-slate-900 dark:text-white"><option value="">Automatica (dal nome e dal focus di justETF)</option><option value="AZIONARIO">Azionario</option><option value="OBBLIGAZIONARIO">Obbligazionario</option><option value="MATERIE_PRIME">Materie prime / Oro</option><option value="MONETARIO">Monetario / liquidità</option></select>
                 </div>
                 <p id="f-pos-hint" class="hidden text-xs text-sky-700 dark:text-sky-300">Quote e valore d'acquisto si calcolano dalle <strong>Operazioni</strong>: clicca su «Quote» nella tabella, oppure sul tasto Operazioni.</p>
                 <p class="text-xs text-slate-500 dark:text-slate-400">Prezzo, High52, Low52, grafico (Yahoo Finance) e TER, cedola, aliquota (justETF) vengono recuperati automaticamente al salvataggio.</p>
@@ -2317,16 +2316,18 @@
             return [item.focus, r['investment focus'], r.index, item.name, ic && ic.name].filter(Boolean).join(' ').toLowerCase();
         }
         function etfCategory(item) {
+            if (item.catManual === 'IMMOBILIARE') return 'AZIONARIO';
             if (ALLOC_CATS[item.catManual]) return item.catManual;
             const t = etfFocusText(item);
             if (/gold|silver|precious|commodit|\boro\b|\bmetals?\b/.test(t)) return 'MATERIE_PRIME';
             if (/money market|monetari|overnight|€str|\bester\b|ultra[- ]short/.test(t) && !/equity/.test(t)) return 'MONETARIO';
-            if (/real estate|\breits?\b|immobil|property|\bepra\b|nareit/.test(t)) return 'IMMOBILIARE';
             if (item.assetType === 'OBBLIGAZIONARIO' || /\bbonds?\b|treasur|government|corporate|aggregate|high yield|obbligaz|\bcredit\b|\bgilts?\b/.test(t)) return 'OBBLIGAZIONARIO';
             return 'AZIONARIO';
         }
+        function isRealEstate(item) { return item.catManual === 'IMMOBILIARE' || /real estate|\breits?\b|immobil|property|\bepra\b|nareit/.test(etfFocusText(item)); }
         function equityTheme(item) {
             const t = etfFocusText(item);
+            if (isRealEstate(item)) return 'Immobiliare';
             if (/artificial|\bai\b|semicond|technolog|\btech\b|cyber|robot|clean|energy|health|biotech|pharma|\bwater\b|infrastructure|defen[cs]e|innovation|fintech|blockchain|gaming|luxury|consumer|financ|\bbank|sector|industrial/.test(t)) return 'Tematico / settoriale';
             if (/emerging|\bem markets?\b/.test(t)) return 'Mercati emergenti';
             if (/\bworld\b|global|all[- ]country|\bacwi\b/.test(t)) return 'Mondo';
@@ -3266,7 +3267,7 @@
         }
 
         // --- Categorie ETF nella tabella (sezioni sottili, tabella unica) ---
-        const CAT_ORDER = ['OBBLIGAZIONARIO', 'AZIONARIO', 'MATERIE_PRIME', 'MONETARIO', 'IMMOBILIARE'];
+        const CAT_ORDER = ['OBBLIGAZIONARIO', 'AZIONARIO', 'MATERIE_PRIME', 'MONETARIO'];
         let catCollapsed = new Set();
         try { catCollapsed = new Set(JSON.parse(localStorage.getItem('etf_cat_collapsed') || '[]')); } catch (e) {}
         function toggleCat(k) {
@@ -3280,12 +3281,12 @@
             const geo = () => /developed|\bworld\b|global/.test(t) ? 'Globale' : /united states|\bus\b|\busa\b|north america/.test(t) ? 'USA' : /europe|\beuro\b|eurozone/.test(t) ? 'Europa' : /asia|pacific|japan|china|emerging/.test(t) ? 'Asia / Emergenti' : '';
             if (c === 'AZIONARIO') {
                 let g = equityTheme(item); if (/^Altr[oi]/.test(g)) g = '';
+                if (g === 'Immobiliare') g = ['Immobiliare', geo()].filter(Boolean).join(' · ');
                 const d = /dividend|high yield equity|aristocrat/.test(t) ? 'Dividendi' : '';
                 return [g, d].filter(Boolean).join(' · ');
             }
             if (c === 'OBBLIGAZIONARIO') { const g = bondTheme(item); return /^Altr[oi]/.test(g) ? '' : g; }
             if (c === 'MATERIE_PRIME') return /gold|\boro\b/.test(t) ? 'Oro' : /silver|argento/.test(t) ? 'Argento' : /oil|crude|petrol|energy/.test(t) ? 'Energia' : /broad|diversified|bloomberg commodity/.test(t) ? 'Panieri diversificati' : '';
-            if (c === 'IMMOBILIARE') return geo();
             return '';
         }
         function catHeaderHtml(k, n, val, pct, isRow) {
