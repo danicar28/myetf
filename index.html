@@ -2331,7 +2331,7 @@
             if (/emerging|\bem markets?\b/.test(t)) return 'Mercati emergenti';
             if (/\bworld\b|global|all[- ]country|\bacwi\b/.test(t)) return 'Mondo';
             if (/s&p ?500|united states|\bus\b|\busa\b|north america|nasdaq|russell|dow jones/.test(t)) return 'USA';
-            if (/europe|stoxx|eurozone|\bdax\b|ftse mib|italy/.test(t)) return 'Europa';
+            if (/europe|stoxx|eurozone|\beuro\b|\bdax\b|ftse mib|italy/.test(t)) return 'Europa';
             if (/japan|pacific|asia|china|india|korea|taiwan/.test(t)) return 'Asia / Pacifico';
             return 'Altro / non classificato';
         }
@@ -3266,7 +3266,7 @@
         }
 
         // --- Categorie ETF nella tabella (sezioni sottili, tabella unica) ---
-        const CAT_ORDER = ['AZIONARIO', 'OBBLIGAZIONARIO', 'MATERIE_PRIME', 'MONETARIO', 'IMMOBILIARE'];
+        const CAT_ORDER = ['OBBLIGAZIONARIO', 'AZIONARIO', 'MATERIE_PRIME', 'MONETARIO', 'IMMOBILIARE'];
         let catCollapsed = new Set();
         try { catCollapsed = new Set(JSON.parse(localStorage.getItem('etf_cat_collapsed') || '[]')); } catch (e) {}
         function toggleCat(k) {
@@ -3276,9 +3276,17 @@
             if (window.lucide) lucide.createIcons();
         }
         function etfSub(item) {
-            const c = etfCategory(item);
-            const t = c === 'AZIONARIO' ? equityTheme(item) : c === 'OBBLIGAZIONARIO' ? bondTheme(item) : '';
-            return /^Altr[oi]/.test(t) ? '' : t;
+            const c = etfCategory(item), t = etfFocusText(item);
+            const geo = () => /developed|\bworld\b|global/.test(t) ? 'Globale' : /united states|\bus\b|\busa\b|north america/.test(t) ? 'USA' : /europe|\beuro\b|eurozone/.test(t) ? 'Europa' : /asia|pacific|japan|china|emerging/.test(t) ? 'Asia / Emergenti' : '';
+            if (c === 'AZIONARIO') {
+                let g = equityTheme(item); if (/^Altr[oi]/.test(g)) g = '';
+                const d = /dividend|high yield equity|aristocrat/.test(t) ? 'Dividendi' : '';
+                return [g, d].filter(Boolean).join(' · ');
+            }
+            if (c === 'OBBLIGAZIONARIO') { const g = bondTheme(item); return /^Altr[oi]/.test(g) ? '' : g; }
+            if (c === 'MATERIE_PRIME') return /gold|\boro\b/.test(t) ? 'Oro' : /silver|argento/.test(t) ? 'Argento' : /oil|crude|petrol|energy/.test(t) ? 'Energia' : /broad|diversified|bloomberg commodity/.test(t) ? 'Panieri diversificati' : '';
+            if (c === 'IMMOBILIARE') return geo();
+            return '';
         }
         function catHeaderHtml(k, n, val, pct, isRow) {
             const c = ALLOC_CATS[k], open = !catCollapsed.has(k);
