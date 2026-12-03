@@ -199,6 +199,15 @@
                     <option value="OBBLIGAZIONARIO">Obbligazionario (Tasse 18%)</option>
                 </select>
 
+                <select id="filterCat" onchange="renderTable()" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="ALL">Tutte le categorie</option>
+                    <option value="AZIONARIO">Azionario</option>
+                    <option value="OBBLIGAZIONARIO">Obbligazionario</option>
+                    <option value="MATERIE_PRIME">Materie prime / Oro</option>
+                    <option value="MONETARIO">Monetario</option>
+                    <option value="IMMOBILIARE">Immobiliare</option>
+                </select>
+
                 <select id="filterCedola" onchange="renderTable()" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
                     <option value="ALL">Tutte le Cedole</option>
                     <option value="Accumulo">Accumulo</option>
@@ -798,7 +807,7 @@
                 ? `<span class="font-semibold ${dayUp ? up : down}" title="Variazione rispetto alla chiusura precedente">${dayUp ? '▲' : '▼'} ${fmtPrice(Math.abs(item.change))}${dayPct !== null ? ` (${dayPct >= 0 ? '+' : '−'}${fmtNumber(Math.abs(dayPct), 2)}%)` : ''}</span>` : '';
             const spark = (item.histDates && item.history.length > 1) ? generateSheetBlueLineSVG(item.history) : '';
             const row = (k, v, cls = '') => `<span class="text-slate-500 dark:text-slate-400">${k}</span><span class="text-right font-semibold ${cls}">${v}</span>`;
-            return `<details data-etf-id="${item.id}" ${compactOpen.has(item.id) ? 'open' : ''} ontoggle="toggleCompactOpen('${item.id}', this.open)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+            return `<details data-etf-id="${item.id}" data-cat="${etfCategory(item)}" ${compactOpen.has(item.id) ? 'open' : ''} ontoggle="toggleCompactOpen('${item.id}', this.open)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
                 <summary class="flex items-center gap-3 px-3 py-2.5 cursor-pointer select-none">
                     <span class="etf-drag select-none cursor-grab text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-base leading-none -mr-1" style="touch-action:none" title="Trascina per cambiare l'ordine">⋮⋮</span>
                     <div class="min-w-0 flex-1">
@@ -3141,7 +3150,7 @@
                 if (!h) return;
                 const row = rowOf(h); if (!row) return;
                 ev.preventDefault();
-                drag = { id: row.dataset.etfId, target: null, after: false, pid: ev.pointerId };
+                drag = { id: row.dataset.etfId, cat: row.dataset.cat, target: null, after: false, pid: ev.pointerId };
                 row.classList.add('etf-dragging');
                 try { h.setPointerCapture(ev.pointerId); } catch (e) {}
             });
@@ -3152,7 +3161,7 @@
                 drag.target = null;
                 const edge = 60;
                 if (ev.clientY < edge) window.scrollBy(0, -12); else if (ev.clientY > window.innerHeight - edge) window.scrollBy(0, 12);
-                if (!row || row.dataset.etfId === drag.id) return;
+                if (!row || row.dataset.etfId === drag.id || row.dataset.cat !== drag.cat) return;
                 const r = row.getBoundingClientRect();
                 drag.after = ev.clientY > r.top + r.height / 2;
                 drag.target = row.dataset.etfId;
@@ -3256,17 +3265,41 @@
             `;
         }
 
+        // --- Categorie ETF nella tabella (sezioni sottili, tabella unica) ---
+        const CAT_ORDER = ['AZIONARIO', 'OBBLIGAZIONARIO', 'MATERIE_PRIME', 'MONETARIO', 'IMMOBILIARE'];
+        let catCollapsed = new Set();
+        try { catCollapsed = new Set(JSON.parse(localStorage.getItem('etf_cat_collapsed') || '[]')); } catch (e) {}
+        function toggleCat(k) {
+            if (catCollapsed.has(k)) catCollapsed.delete(k); else catCollapsed.add(k);
+            try { localStorage.setItem('etf_cat_collapsed', JSON.stringify([...catCollapsed])); } catch (e) {}
+            renderTable();
+            if (window.lucide) lucide.createIcons();
+        }
+        function etfSub(item) {
+            const c = etfCategory(item);
+            const t = c === 'AZIONARIO' ? equityTheme(item) : c === 'OBBLIGAZIONARIO' ? bondTheme(item) : '';
+            return /^Altr[oi]/.test(t) ? '' : t;
+        }
+        function catHeaderHtml(k, n, val, pct, isRow) {
+            const c = ALLOC_CATS[k], open = !catCollapsed.has(k);
+            const inner = `<div onclick="toggleCat('${k}')" class="sticky left-0 inline-flex items-center gap-2 cursor-pointer select-none text-[11px] font-semibold text-slate-600 dark:text-slate-300 ${isRow ? 'py-1 px-3' : 'py-1.5 px-3'}" title="${open ? 'Comprimi' : 'Espandi'} la sezione"><span class="text-slate-400 w-3">${open ? '▾' : '▸'}</span><span class="inline-block w-2 h-2 rounded-full" style="background:${c.color}"></span><span class="uppercase tracking-wider">${c.label}</span><span class="font-normal text-slate-500 dark:text-slate-400">${n} ETF · ${privacyOn ? '•••' : fmtCurrency(val)} · ${fmtNumber(pct, 0)}%</span></div>`;
+            return isRow ? `<tr class="etf-grp"><td colspan="20" class="!p-0 !border-x-0 bg-slate-100/70 dark:bg-slate-800/60">${inner}</td></tr>` : `<div class="rounded-lg bg-slate-100/70 dark:bg-slate-800/60">${inner}</div>`;
+        }
+
         function renderTable() {
             const search = document.getElementById('searchInput').value.toLowerCase().trim();
             const assetFilter = document.getElementById('filterAsset').value;
             const cedolaFilter = document.getElementById('filterCedola').value;
+            const catFilter = document.getElementById('filterCat').value;
 
-            const filtered = portfolio.filter(item => {
+            let filtered = portfolio.filter(item => {
                 const matchText = item.ticker.toLowerCase().includes(search) || item.isin.toLowerCase().includes(search);
                 const matchAsset = assetFilter === 'ALL' || item.assetType === assetFilter;
                 const matchCedola = cedolaFilter === 'ALL' || item.dividend === cedolaFilter;
-                return matchText && matchAsset && matchCedola;
+                const matchCat = catFilter === 'ALL' || etfCategory(item) === catFilter;
+                return matchText && matchAsset && matchCedola && matchCat;
             });
+            filtered = filtered.map((it, i) => ({ it, i, c: CAT_ORDER.indexOf(etfCategory(it)) })).sort((a, b) => a.c - b.c || a.i - b.i).map(x => x.it);
 
             document.getElementById('row-count').textContent = filtered.length;
             const tbody = document.getElementById('etf-table-body');
@@ -3292,7 +3325,7 @@
             let sumDiffNetta = 0;
             let sumTasse = 0;
 
-            tbody.innerHTML = filtered.map(item => {
+            const rowHtmls = filtered.map(item => {
                 const m = calculateMetrics(item);
                 sumCarico += m.carico;
                 sumAttuale += m.attualeTot;
@@ -3357,12 +3390,13 @@
                     : `<span class="text-[11px] ${item.err ? 'text-red-500' : 'text-slate-400'}" title="${(item.err || '').replace(/"/g, '')}">${item.err ? 'errore: apri per dettagli' : (getProxyPrefix() ? 'caricamento...' : 'imposta proxy')}</span>`;
 
                 return `
-                    <tr data-etf-id="${item.id}" class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
+                    <tr data-etf-id="${item.id}" data-cat="${etfCategory(item)}" class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition-colors">
                         <!-- 1. Ticker (Sticky SX con sfondo verde Google Sheet #d9ead3 -> Link diretto justETF) -->
                         <td class="py-2 px-3 sticky left-0 z-10 bg-sheet-tickerBg dark:bg-sheet-tickerDark">
                             <span class="etf-drag select-none cursor-grab text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm leading-none absolute left-0.5 top-1/2 -translate-y-1/2 px-0.5" style="touch-action:none" title="Trascina per cambiare l'ordine">⋮⋮</span><a href="https://www.justetf.com/it/etf-profile.html?isin=${encodeURIComponent(item.isin)}" target="_blank" rel="noopener noreferrer" class="font-medium text-blue-700 dark:text-blue-300 underline hover:text-blue-900" title="${escHtml(item.name ? item.name + ' — apri scheda su justETF' : 'Apri scheda ' + item.ticker + ' su justETF')}">
                                 ${item.ticker}
                             </a>
+                            ${(() => { const sb = etfSub(item); return sb ? `<div class="mt-0.5 text-[9px] leading-tight font-normal text-slate-500 dark:text-slate-400 max-w-[7rem] mx-auto truncate" title="${escHtml(sb)}">${escHtml(sb)}</div>` : ''; })()}
                         </td>
 
                         <!-- 2. ISIN -->
@@ -3478,7 +3512,11 @@
                         </td>
                     </tr>
                 `;
-            }).join('');
+            });
+            const grpAgg = {};
+            filtered.forEach((it, ix) => { const k = etfCategory(it), g = grpAgg[k] || (grpAgg[k] = { n: 0, val: 0, rows: [], cards: [] }); g.n++; g.val += calculateMetrics(it).attualeTot; g.rows.push(rowHtmls[ix]); g.cards.push(it); });
+            const catKeys = Object.keys(grpAgg);
+            tbody.innerHTML = catKeys.map(k => catHeaderHtml(k, grpAgg[k].n, grpAgg[k].val, sumAttuale > 0 ? grpAgg[k].val / sumAttuale * 100 : 0, true) + (catCollapsed.has(k) ? '' : grpAgg[k].rows.join(''))).join('');
 
             const totVarPerc = sumCarico > 0 ? ((sumAttuale - sumCarico) / sumCarico) * 100 : 0;
             const totIsGain = sumDiffLorda >= 0;
@@ -3510,7 +3548,7 @@
             `;
 
             const pos = v => v >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
-            cardsEl.innerHTML = filtered.map(buildEtfCard).join('') + `
+            cardsEl.innerHTML = catKeys.map(k => catHeaderHtml(k, grpAgg[k].n, grpAgg[k].val, sumAttuale > 0 ? grpAgg[k].val / sumAttuale * 100 : 0, false) + (catCollapsed.has(k) ? '' : grpAgg[k].cards.map(buildEtfCard).join(''))).join('') + `
                 <div class="rounded-xl border-2 border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 text-xs">
                     <div class="font-bold text-sm mb-1.5">Totale${filtered.length !== portfolio.length ? ' (filtrato)' : ''}</div>
                     <div class="grid grid-cols-2 gap-x-3 gap-y-1">
