@@ -2636,7 +2636,7 @@
                 const carico = item.shares * item.buyPrice, dated = (item.trades || []).filter(t => t.date).map(t => t.date).sort();
                 const yrs = dated.length ? (Date.parse(todayIso) - Date.parse(dated[0])) / 864e5 / 365 : 0;
                 const mt = calculateMetrics(item);
-                const cAmt = carico > 0 && yrs >= 30 / 365 ? yAmt + (net ? mt.diffNetta : mt.diffLorda) / yrs : null;
+                const cAmt = carico > 0 && yrs >= 30 / 365 ? yAmt + (net ? mt.diffNetta : mt.diffLorda) / Math.max(yrs, 1) : null;
                 return { item, label: item.ticker, state: 'ok', perMonth, yAmt, cAmt, carico, total: perMonth.reduce((a, b) => a + b, 0), yieldPct, count: ev.length, short: ev.length < (expected[item.dividend] || 1) };
             });
             bondList.forEach(b => {
@@ -2671,7 +2671,7 @@
             const th = 'px-1.5 py-1.5 text-slate-500 dark:text-slate-400 font-medium';
             const stick = 'sticky left-0 z-10 bg-white dark:bg-slate-900 px-2 py-1.5 text-left';
             body.innerHTML = `<table class="w-full border-collapse text-center text-[11px] sm:text-xs whitespace-nowrap">
-                <thead><tr><th class="${stick} font-medium text-slate-500 dark:text-slate-400">ETF / Bond</th>${months.map(m => `<th class="${th}">${m.label}</th>`).join('')}<th class="px-2 py-1.5 font-bold">Totale</th><th class="${th} !whitespace-normal leading-tight" title="Rendimento cedolare: cedole degli ultimi 12 mesi (bond: cedola annua) sul valore attuale">Rend.<br>cedolare<br>${net ? 'netto' : 'lordo'}</th><th class="${th} !whitespace-normal leading-tight" title="Rendimento complessivo: cedole annue + plus/minusvalenza sul capitale annualizzata dall'acquisto (bond: cedole e capitale fino a scadenza, per anno, bollo incluso nel netto se attivo), in % del valore di carico">Rend.<br>complessivo<br>${net ? 'netto' : 'lordo'}</th></tr></thead>
+                <thead><tr><th class="${stick} font-medium text-slate-500 dark:text-slate-400">ETF / Bond</th>${months.map(m => `<th class="${th}">${m.label}</th>`).join('')}<th class="px-2 py-1.5 font-bold">Totale</th><th class="${th} !whitespace-normal leading-tight" title="Rendimento cedolare: cedole degli ultimi 12 mesi (bond: cedola annua) sul valore attuale">Rend.<br>cedolare<br>${net ? 'netto' : 'lordo'}</th><th class="${th} !whitespace-normal leading-tight" title="Rendimento complessivo: cedole annue + plus/minusvalenza sul capitale (annualizzata solo oltre 1 anno di possesso) (bond: cedole e capitale fino a scadenza, per anno, bollo incluso nel netto se attivo), in % del valore di carico">Rend.<br>complessivo<br>${net ? 'netto' : 'lordo'}</th></tr></thead>
                 <tbody>${rows.map(r => r.state !== 'ok'
                     ? `<tr><td class="${stick} font-semibold">${escHtml(r.label)}${r.isBond ? ' <span class="text-[9px] font-bold text-emerald-700 dark:text-emerald-400">bond</span>' : ''}</td><td colspan="15" class="py-1.5 text-left px-2 text-slate-500 dark:text-slate-400">${r.state === 'loading' ? 'Recupero dello storico…' : r.state === 'err' ? 'Storico dividendi non disponibile' : 'Cambio non disponibile'}</td></tr>`
                     : `<tr class="border-t border-slate-200 dark:border-slate-800"><td class="${stick} font-semibold">${escHtml(r.label)}${r.isBond ? ' <span class="text-[9px] font-bold text-emerald-700 dark:text-emerald-400">bond</span>' : ''}${r.short ? ` <span class="text-amber-600" title="Nell'ultimo anno ho trovato ${r.count} cedole, meno di quelle attese per un ETF ${r.item.dividend.toLowerCase()}: storico incompleto o ETF recente, la stima può essere bassa.">⚠</span>` : ''}</td>
@@ -2684,7 +2684,7 @@
             if (ok.some(r => r.short)) n.push('⚠ Per qualche ETF lo storico dell\'ultimo anno ha meno cedole del previsto: la stima potrebbe essere sottostimata.');
             if (bondList.length) n.push('Bond: cedole alle date di stacco previste (calcolate dalla scadenza), sul nominale posseduto. Rimborsi a scadenza e guadagni di capitale non sono inclusi.');
             if (document.getElementById('fcBond').checked && allBonds.some(b => !b.freq || !b.rate)) n.push('I titoli zero coupon (BOT) non hanno cedole: il guadagno arriva a scadenza.');
-            n.push('Rendimento cedolare: cedole annue sul valore attuale. Rendimento complessivo: cedole annue + plus/minusvalenza sul capitale (annualizzata dalla data del primo acquisto; per i bond fino a scadenza), in % del valore di carico. Per i bond il bollo è sottratto solo nel netto e solo se è attiva la spunta «Includi bollo nei calcoli» della tabella bond; gli ETF non includono il bollo.');
+            n.push('Rendimento cedolare: cedole annue sul valore attuale. Rendimento complessivo: cedole annue + plus/minusvalenza sul capitale (divisa per gli anni dal primo acquisto solo se superano 1; sotto un anno è la variazione reale; per i bond fino a scadenza), in % del valore di carico. Per i bond il bollo è sottratto solo nel netto e solo se è attiva la spunta «Includi bollo nei calcoli» della tabella bond; gli ETF non includono il bollo.');
             n.push('Gli importi sono in euro; le cedole in valuta estera usano il cambio attuale.');
             notes.innerHTML = n.map(x => `<div>${escHtml(x)}</div>`).join('');
         }
