@@ -394,10 +394,11 @@
         <!-- Cedole previste -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-300 dark:border-slate-800 shadow-sm overflow-hidden">
             <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-x-2 gap-y-2 bg-slate-50 dark:bg-slate-900">
-                <span id="fc-title" class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Cedole degli ultimi 12 mesi</span>
-                <div class="ml-auto flex items-center rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden text-xs font-semibold" role="group" aria-label="Periodo">
-                    <button type="button" id="fc-m-past" onclick="setFcMode('past')" class="px-2.5 py-1">Ultimi 12 mesi</button>
-                    <button type="button" id="fc-m-future" onclick="setFcMode('future')" class="px-2.5 py-1 border-l border-slate-200 dark:border-slate-800">Prossimi 12 mesi</button>
+                <span id="fc-title" class="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">Cedole</span>
+                <div class="ml-auto flex items-center rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden text-xs font-semibold bg-white dark:bg-slate-950" role="group" aria-label="Anno">
+                    <button type="button" id="fc-prev" onclick="fcShift(-1)" title="Anno precedente" class="px-2.5 py-1 text-sm leading-none hover:bg-slate-100 dark:hover:bg-slate-800">‹</button>
+                    <span id="fc-year" class="px-3 py-1 min-w-[3.5rem] text-center border-x border-slate-200 dark:border-slate-800"></span>
+                    <button type="button" id="fc-next" onclick="fcShift(1)" title="Anno successivo" class="px-2.5 py-1 text-sm leading-none hover:bg-slate-100 dark:hover:bg-slate-800">›</button>
                 </div>
                 <label class="flex items-center gap-1 px-2 py-1 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer select-none" title="Aggiunge le cedole dei bond del Portafoglio Bond">
                     <input type="checkbox" id="fcBond" checked onchange="renderForecast()" class="accent-indigo-600"> Includi bond
@@ -2599,117 +2600,142 @@
         }
 
         // --- CEDOLE PREVISTE (ultimi 12 mesi ripetuti nei prossimi 12, con le quote attuali) ---
-        function fcMode() { try { return localStorage.getItem('etf_fc_mode') === 'future' ? 'future' : 'past'; } catch (e) { return 'past'; } }
-        function setFcMode(m) { try { localStorage.setItem('etf_fc_mode', m); } catch (e) {} renderForecast(); }
+        let fcYear = null;
+        function fcShift(d) { fcYear = (fcYear === null ? new Date().getFullYear() : fcYear) + d; renderForecast(); }
         function renderForecast() {
             const body = document.getElementById('fc-body');
             if (!body) return;
             if (!histCache) loadHistCache();
             const net = document.getElementById('fcNet').checked;
-            const past = fcMode() === 'past';
-            const setBtn = (id, on) => { const el = document.getElementById(id); if (el) el.className = 'px-2.5 py-1' + (id === 'fc-m-future' ? ' border-l border-slate-200 dark:border-slate-800' : '') + (on ? ' bg-indigo-600 text-white' : ' bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'); };
-            setBtn('fc-m-past', past); setBtn('fc-m-future', !past);
-            const ttl = document.getElementById('fc-title'); if (ttl) ttl.textContent = past ? 'Cedole degli ultimi 12 mesi' : 'Cedole previste (prossimi 12 mesi)';
-            const foot = document.getElementById('fc-foot');
-            if (foot) foot.innerHTML = past
-                ? '<strong>Cedole realmente incassate.</strong> Per gli ETF usa lo storico dei dividendi (Yahoo Finance) con le quote che possedevi alla data di ogni stacco; per i bond usa le cedole maturate dalla data di acquisto. Il rendimento cedolare è calcolato sul valore attuale.'
-                : '<strong>È una stima, non una previsione.</strong> Per gli ETF ripete le cedole staccate negli ultimi 12 mesi (storico Yahoo Finance) nel mese corrispondente, con le quote che possiedi adesso; per i bond usa le date e gli importi reali delle cedole. Gli importi reali dipendono dalle decisioni dell\'emittente e possono cambiare. Il rendimento cedolare è sul prezzo attuale.';
             const sumEl = document.getElementById('fc-sum'), notes = document.getElementById('fc-notes');
-            const items = portfolio.filter(i => i.shares > 0 && i.dividend !== 'Accumulo');
             const todayIso = new Date().toLocaleDateString('sv-SE');
-            const allBonds = curBonds().filter(b => b.maturity > todayIso && b.buyDate && b.maturity > b.buyDate);
+            const cy = new Date().getFullYear();
+            if (fcYear === null) fcYear = cy;
+            const items = portfolio.filter(i => i.shares > 0 && i.dividend !== 'Accumulo');
+            const allBonds = curBonds().filter(b => b.buyDate && b.maturity > b.buyDate);
             const bondList = document.getElementById('fcBond').checked ? allBonds.filter(b => b.freq && b.rate) : [];
+            // anni navigabili: dal primo acquisto fino all'anno prossimo
+            const startYears = [cy, ...items.flatMap(i => (i.trades || []).filter(t => t.date).map(t => Number(t.date.slice(0, 4)))), ...bondList.map(b => Number(b.buyDate.slice(0, 4)))];
+            const minY = Math.min(...startYears), maxY = cy + 1;
+            fcYear = Math.max(minY, Math.min(maxY, fcYear));
+            const Y = fcYear, isPastY = Y < cy, isCur = Y === cy;
+            const yEl = document.getElementById('fc-year'); if (yEl) yEl.textContent = Y;
+            const btnState = (id, off) => { const el = document.getElementById(id); if (el) { el.disabled = off; el.classList.toggle('opacity-30', off); el.classList.toggle('cursor-not-allowed', off); } };
+            btnState('fc-prev', Y <= minY); btnState('fc-next', Y >= maxY);
+            const ttl = document.getElementById('fc-title');
+            if (ttl) ttl.textContent = 'Cedole ' + (isCur ? '(incassate + previste)' : isPastY ? 'incassate' : 'previste');
+            const foot = document.getElementById('fc-foot');
+            if (foot) foot.innerHTML = '<strong>Mesi passati: cedole incassate; mesi futuri: stima.</strong> Per gli ETF le cedole incassate vengono dallo storico dei dividendi (Yahoo Finance) con le quote che possedevi alla data di ogni stacco. La stima ripete quelle staccate lo stesso mese dell\'anno prima con le quote che possiedi adesso; per i bond usa le date e gli importi reali delle cedole. Gli importi reali dipendono dalle decisioni dell\'emittente e possono cambiare. Le celle chiare in corsivo sono stime.';
             if (!items.length && !bondList.length) {
                 sumEl.innerHTML = ''; notes.innerHTML = '';
                 body.innerHTML = '<p class="py-6 text-center text-xs text-slate-500 dark:text-slate-400">Nessun ETF a cedola con quote possedute (e nessun bond con cedole) in questo portafoglio.</p>';
                 return;
             }
             items.forEach(i => { if (!histCache[i.ticker] && !histState[i.ticker]) setTimeout(() => loadHist(i, false), 0); });
-            const now = new Date();
-            const months = Array.from({ length: 12 }, (_, k) => { const dt = new Date(now.getFullYear(), now.getMonth() + (past ? k - 11 : 1 + k), 1); return { mi: dt.getMonth(), key: dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0'), label: MESI_IT[dt.getMonth()] + ' ' + String(dt.getFullYear()).slice(2) }; });
-            const cutoff = new Date(now.getTime() - 365 * 864e5).toLocaleDateString('sv-SE');
+            const months = Array.from({ length: 12 }, (_, k) => ({ key: Y + '-' + String(k + 1).padStart(2, '0'), label: MESI_IT[k] + ' ' + String(Y).slice(2) }));
             const expected = { Mensile: 12, Trimestrale: 4, Semestrale: 2, Annuale: 1 };
+            // eventi di un anno: incassati (<= oggi) + stime (stesso giorno dell'anno prima, dopo oggi)
+            const shiftYear = d => (Number(d.slice(0, 4)) + 1) + d.slice(4);
+            const evYear = (hc, y) => {
+                const act = hc.list.filter(([d]) => d.slice(0, 4) === String(y) && d <= todayIso).map(([d, a]) => ({ d, a, est: false }));
+                if (y < cy) return act;
+                const est = evYear(hc, y - 1).map(e => ({ d: shiftYear(e.d), a: e.a, est: true })).filter(e => e.d.slice(0, 4) === String(y) && e.d > todayIso);
+                return act.concat(est);
+            };
             const rows = items.map(item => {
                 const hc = histCache[item.ticker], st = histState[item.ticker];
                 if (!hc) return { item, label: item.ticker, state: (st && st.err) ? 'err' : 'loading' };
                 const fx = hc.cur === 'EUR' ? 1 : (fxRates[hc.cur] ? fxRates[hc.cur].rate : null);
                 if (fx === null) return { item, label: item.ticker, state: 'fx' };
                 const tax = taxRateOf(item);
-                const ev = past ? hc.list.filter(([d]) => d >= months[0].key + '-01' && d <= todayIso) : hc.list.filter(([d]) => d > cutoff && d <= todayIso);
-                const perMonth = Array(12).fill(0);
-                let gross = 0, cnt = 0;
+                const evs = evYear(hc, Y);
+                const perMonth = Array(12).fill(0), perEst = Array(12).fill(0);
                 const hasTr = (item.trades || []).length > 0;
-                ev.forEach(([d, a]) => {
-                    const idx = past ? months.findIndex(m => m.key === d.slice(0, 7)) : months.findIndex(m => m.mi === Number(d.slice(5, 7)) - 1);
-                    if (idx < 0) return;
-                    const sh = past ? (hasTr ? sharesAt(item, d) : item.shares) : item.shares;
+                let gross = 0, cnt = 0;
+                evs.forEach(e => {
+                    const idx = Number(e.d.slice(5, 7)) - 1;
+                    const sh = e.est ? item.shares : (hasTr ? sharesAt(item, e.d) : item.shares);
                     if (!(sh > 0)) return;
-                    const amt = a * sh * fx;
+                    const amt = e.a * sh * fx, v = net ? amt * (1 - tax) : amt;
                     gross += amt; cnt++;
-                    perMonth[idx] += net ? amt * (1 - tax) : amt;
+                    perMonth[idx] += v; if (e.est) perEst[idx] += v;
                 });
                 const yAmt = net ? gross * (1 - tax) : gross;
                 const yieldPct = item.currPrice > 0 ? (yAmt / (item.shares * item.currPrice) * 100) : null;
                 const carico = item.shares * item.buyPrice, dated = (item.trades || []).filter(t => t.date).map(t => t.date).sort();
                 const yrs = dated.length ? (Date.parse(todayIso) - Date.parse(dated[0])) / 864e5 / 365 : 0;
                 const mt = calculateMetrics(item);
-                const cAmt = carico > 0 && yrs >= 30 / 365 ? yAmt + (net ? mt.diffNetta : mt.diffLorda) / Math.max(yrs, 1) : null;
-                return { item, label: item.ticker, state: 'ok', perMonth, yAmt, cAmt, carico, total: perMonth.reduce((a, b) => a + b, 0), yieldPct, count: cnt, short: !past && ev.length < (expected[item.dividend] || 1) };
+                const cAmt = !isPastY && carico > 0 && yrs >= 30 / 365 ? yAmt + (net ? mt.diffNetta : mt.diffLorda) / Math.max(yrs, 1) : null;
+                return { item, label: item.ticker, state: 'ok', perMonth, perEst, yAmt, cAmt, carico, total: perMonth.reduce((a, b) => a + b, 0), yieldPct, count: cnt, short: !isPastY && evs.length < (expected[item.dividend] || 1) };
             });
+            const stampOn = document.getElementById('bondStamp') && document.getElementById('bondStamp').checked;
             bondList.forEach(b => {
-                const m = bondMetrics(b, false), perMonth = Array(12).fill(0);
+                const m = bondMetrics(b, false);
+                if (m.invalid) return;
+                const perMonth = Array(12).fill(0), perEst = Array(12).fill(0);
                 let n = 0;
                 bondCouponDates(b).forEach(d => {
-                    if (past ? (d > todayIso || d <= b.buyDate || d < months[0].key + '-01') : (d <= todayIso || d <= b.buyDate)) return;
-                    const idx = months.findIndex(x => x.key === d.slice(0, 7));
-                    if (idx >= 0) { perMonth[idx] += net ? m.cpnNet : m.cpn; n++; }
+                    if (d <= b.buyDate || d.slice(0, 4) !== String(Y)) return;
+                    const idx = Number(d.slice(5, 7)) - 1, v = net ? m.cpnNet : m.cpn;
+                    perMonth[idx] += v; if (d > todayIso) perEst[idx] += v;
+                    n++;
                 });
-                const held = m.valNow !== null && m.valNow !== undefined ? m.valNow : m.controv, grossYear = b.nominal * b.rate / 100, yAmt = net && m.cpn > 0 ? grossYear * (m.cpnNet / m.cpn) : grossYear;
-                const byrs = daysBetween(b.buyDate, b.maturity) / 365;
-                const stampOn = document.getElementById('bondStamp') && document.getElementById('bondStamp').checked;
-                const bTot = net ? m.couponsAll - m.accrued + m.capNet - (stampOn ? bondMetrics(b, true).stampTot : 0) : m.nAll * m.cpn - m.accrued + m.capGain;
-                let bC = m.carico > 0 && byrs > 0 ? bTot / byrs : null, yA = yAmt;
-                if (past) {
-                    yA = n * (net ? m.cpnNet : m.cpn);
-                    const pyrs = daysBetween(b.buyDate, todayIso) / 365;
-                    if (m.carico > 0 && m.hasCur && pyrs >= 30 / 365) {
-                        const g = m.valNow - m.controv - b.fee, gNet = g - m.t * Math.max(0, g);
-                        bC = yA - (net && stampOn ? m.stampYear : 0) + (net ? gNet : g) / Math.max(pyrs, 1);
-                    } else bC = null;
+                if (!n) return;
+                const held = m.valNow !== null && m.valNow !== undefined ? m.valNow : m.controv;
+                const yA = n * (net ? m.cpnNet : m.cpn);
+                let cAmt = null;
+                const pyrs = daysBetween(b.buyDate, todayIso) / 365;
+                if (!isPastY && b.maturity > todayIso && m.carico > 0 && m.hasCur && pyrs >= 30 / 365) {
+                    const g = m.valNow - m.controv - b.fee, gNet = g - m.t * Math.max(0, g);
+                    cAmt = yA - (net && stampOn ? m.stampYear : 0) + (net ? gNet : g) / Math.max(pyrs, 1);
                 }
-                rows.push({ isBond: true, item: null, label: b.desc, state: 'ok', perMonth, total: perMonth.reduce((a, c) => a + c, 0), yieldPct: held > 0 ? yA / held * 100 : null, held, grossYear, yAmt: yA, cAmt: bC, carico: m.carico, count: n, short: false });
+                rows.push({ isBond: true, item: null, label: b.desc, state: 'ok', perMonth, perEst, total: perMonth.reduce((a, c) => a + c, 0), yieldPct: held > 0 ? yA / held * 100 : null, held, yAmt: yA, cAmt, carico: m.carico, count: n, short: false });
             });
             const ok = rows.filter(r => r.state === 'ok');
             const monthTot = months.map((_, k) => ok.reduce((a, r) => a + r.perMonth[k], 0));
-            const grand = monthTot.reduce((a, b) => a + b, 0);
+            const monthEst = months.map((_, k) => ok.reduce((a, r) => a + r.perEst[k], 0));
+            const grand = monthTot.reduce((a, b) => a + b, 0), grandEst = monthEst.reduce((a, b) => a + b, 0);
             const pending = rows.filter(r => r.state === 'loading').length;
             const heldValue = ok.reduce((a, r) => a + (r.isBond ? r.held : r.item.shares * r.item.currPrice), 0);
             const grossGrand = ok.reduce((a, r) => a + (r.yAmt || 0), 0);
             const cRows = ok.filter(r => r.cAmt !== null && r.cAmt !== undefined && r.carico > 0);
             const cGrand = cRows.reduce((a, r) => a + r.cAmt, 0), cBase = cRows.reduce((a, r) => a + r.carico, 0);
             const tile = (k, v) => `<div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 px-3 py-2"><div class="text-slate-500 dark:text-slate-400">${k}</div><div class="font-bold text-sm text-slate-900 dark:text-white">${v}</div></div>`;
-            sumEl.innerHTML = tile((past ? 'Totale incassato 12 mesi' : 'Totale stimato 12 mesi') + (net ? ' (netto)' : ' (lordo)'), pending && !ok.length ? '…' : fmtCurrency(grand)) +
-                tile('Media mensile', pending && !ok.length ? '…' : fmtCurrency(grand / 12)) +
+            const nt = net ? ' (netto)' : ' (lordo)', wait = pending && !ok.length;
+            const money = v => privacyOn ? '•••' : fmtCurrency(v);
+            sumEl.innerHTML = tile((isCur ? 'Totale ' + Y + ' incassato + previsto' : isPastY ? 'Totale incassato ' + Y : 'Totale previsto ' + Y) + (net ? ' · netto' : ' · lordo'), wait ? '…' : money(grand)) +
+                (isCur ? tile('Incassato / previsto', wait ? '…' : money(grand - grandEst) + ' / ' + money(grandEst)) : '') +
+                tile('Media mensile', wait ? '…' : money(grand / 12)) +
                 tile('Rendimento cedolare (' + (net ? 'netto' : 'lordo') + ')', heldValue > 0 ? fmtNumber(grossGrand / heldValue * 100, 2) + '%' : '—') +
                 tile('Rendimento complessivo (' + (net ? 'netto' : 'lordo') + ')', cBase > 0 ? fmtNumber(cGrand / cBase * 100, 2) + '%' : '—');
             const mny = v => v > 0 ? (privacyOn ? '•••' : fmtNumber(v, 2)) : '';
             const th = 'px-1.5 py-1.5 text-slate-500 dark:text-slate-400 font-medium';
             const stick = 'sticky left-0 z-10 bg-white dark:bg-slate-900 px-2 py-1.5 text-left';
+            const cell = (r, k) => {
+                const v = r.perMonth[k], e = r.perEst[k];
+                if (!(v > 0)) return '<td class="border border-slate-200 dark:border-slate-700 px-1.5 py-1.5"></td>';
+                const estOnly = e >= v - 1e-9;
+                const cls = estOnly ? 'bg-sky-50 dark:bg-sky-900/20 italic text-slate-500 dark:text-slate-400' : 'bg-sky-100 dark:bg-sky-900/50 text-slate-900 dark:text-slate-50';
+                const tip = estOnly ? 'Stima' : (e > 0 ? 'Incassato + stima' : 'Incassato');
+                return `<td title="${tip}" class="border border-slate-200 dark:border-slate-700 px-1.5 py-1.5 ${cls}">${mny(v)}</td>`;
+            };
+            const col = v => v >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400';
             body.innerHTML = `<table class="w-full border-collapse text-center text-[11px] sm:text-xs whitespace-nowrap">
-                <thead><tr><th class="${stick} font-medium text-slate-500 dark:text-slate-400">ETF / Bond</th>${months.map(m => `<th class="${th}">${m.label}</th>`).join('')}<th class="px-2 py-1.5 font-bold">Totale</th><th class="${th} !whitespace-normal leading-tight" title="Rendimento cedolare: cedole degli ultimi 12 mesi (bond: cedola annua) sul valore attuale">Rend.<br>cedolare<br>${net ? 'netto' : 'lordo'}</th><th class="${th} !whitespace-normal leading-tight" title="Rendimento complessivo: cedole annue + plus/minusvalenza sul capitale (annualizzata solo oltre 1 anno di possesso) (bond: cedole e capitale fino a scadenza, per anno, bollo incluso nel netto se attivo), in % del valore di carico">Rend.<br>complessivo<br>${net ? 'netto' : 'lordo'}</th></tr></thead>
+                <thead><tr><th class="${stick} font-medium text-slate-500 dark:text-slate-400">ETF / Bond</th>${months.map(m => `<th class="${th}">${m.label}</th>`).join('')}<th class="px-2 py-1.5 font-bold">Totale</th><th class="${th} !whitespace-normal leading-tight" title="Rendimento cedolare: cedole dell'anno (incassate + stimate) sul valore attuale">Rend.<br>cedolare<br>${net ? 'netto' : 'lordo'}</th><th class="${th} !whitespace-normal leading-tight" title="Rendimento complessivo: cedole dell'anno + plus/minusvalenza sul capitale (annualizzata solo oltre 1 anno di possesso), in % del valore di carico. Non disponibile per gli anni passati.">Rend.<br>complessivo<br>${net ? 'netto' : 'lordo'}</th></tr></thead>
                 <tbody>${rows.map(r => r.state !== 'ok'
                     ? `<tr><td class="${stick} font-semibold">${escHtml(r.label)}${r.isBond ? ' <span class="text-[9px] font-bold text-emerald-700 dark:text-emerald-400">bond</span>' : ''}</td><td colspan="15" class="py-1.5 text-left px-2 text-slate-500 dark:text-slate-400">${r.state === 'loading' ? 'Recupero dello storico…' : r.state === 'err' ? 'Storico dividendi non disponibile' : 'Cambio non disponibile'}</td></tr>`
-                    : `<tr class="border-t border-slate-200 dark:border-slate-800"><td class="${stick} font-semibold">${escHtml(r.label)}${r.isBond ? ' <span class="text-[9px] font-bold text-emerald-700 dark:text-emerald-400">bond</span>' : ''}${r.short ? ` <span class="text-amber-600" title="Nell'ultimo anno ho trovato ${r.count} cedole, meno di quelle attese per un ETF ${r.item.dividend.toLowerCase()}: storico incompleto o ETF recente, la stima può essere bassa.">⚠</span>` : ''}</td>
-                        ${r.perMonth.map(v => `<td class="border border-slate-200 dark:border-slate-700 px-1.5 py-1.5 ${v > 0 ? 'bg-sky-100 dark:bg-sky-900/50 text-slate-900 dark:text-slate-50' : ''}">${mny(v)}</td>`).join('')}
-                        <td class="px-2 py-1.5 font-bold">${privacyOn ? '•••' : fmtNumber(r.total, 2)}</td><td class="px-1.5 py-1.5 font-semibold ${r.yieldPct !== null ? (r.yieldPct >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400') : ''}">${r.yieldPct !== null ? fmtNumber(r.yieldPct, 2) + '%' : '—'}</td><td class="px-1.5 py-1.5 font-semibold ${r.cAmt !== null && r.cAmt !== undefined && r.carico > 0 ? (r.cAmt >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400') : ''}">${r.cAmt !== null && r.cAmt !== undefined && r.carico > 0 ? fmtNumber(r.cAmt / r.carico * 100, 2) + '%' : '—'}</td></tr>`).join('')}
+                    : `<tr class="border-t border-slate-200 dark:border-slate-800"><td class="${stick} font-semibold">${escHtml(r.label)}${r.isBond ? ' <span class="text-[9px] font-bold text-emerald-700 dark:text-emerald-400">bond</span>' : ''}${r.short ? ` <span class="text-amber-600" title="Per quest'anno ho trovato solo ${r.count} cedole, meno di quelle attese per un ETF ${r.item.dividend.toLowerCase()}: storico incompleto o ETF recente, la stima può essere bassa.">⚠</span>` : ''}</td>
+                        ${months.map((_, k) => cell(r, k)).join('')}
+                        <td class="px-2 py-1.5 font-bold">${privacyOn ? '•••' : fmtNumber(r.total, 2)}</td><td class="px-1.5 py-1.5 font-semibold ${r.yieldPct !== null ? col(r.yieldPct) : ''}">${r.yieldPct !== null ? fmtNumber(r.yieldPct, 2) + '%' : '—'}</td><td class="px-1.5 py-1.5 font-semibold ${r.cAmt !== null && r.cAmt !== undefined && r.carico > 0 ? col(r.cAmt) : ''}">${r.cAmt !== null && r.cAmt !== undefined && r.carico > 0 ? fmtNumber(r.cAmt / r.carico * 100, 2) + '%' : '—'}</td></tr>`).join('')}
                 <tr class="border-t-2 border-slate-300 dark:border-slate-600 font-bold"><td class="${stick}">Totale</td>${monthTot.map(v => `<td class="px-1.5 py-1.5">${mny(v)}</td>`).join('')}<td class="px-2 py-1.5">${privacyOn ? '•••' : fmtNumber(grand, 2)}</td><td></td><td></td></tr>
                 </tbody></table>`;
             const n = [];
             if (pending) n.push(`Recupero dello storico dividendi in corso per ${pending} ETF…`);
-            if (ok.some(r => r.short)) n.push('⚠ Per qualche ETF lo storico dell\'ultimo anno ha meno cedole del previsto: la stima potrebbe essere sottostimata.');
-            if (bondList.length) n.push(past ? 'Bond: cedole maturate dalla data di acquisto (date calcolate dalla scadenza), sul nominale posseduto. Rimborsi e guadagni di capitale non sono inclusi.' : 'Bond: cedole alle date di stacco previste (calcolate dalla scadenza), sul nominale posseduto. Rimborsi a scadenza e guadagni di capitale non sono inclusi.');
-            if (document.getElementById('fcBond').checked && allBonds.some(b => !b.freq || !b.rate)) n.push('I titoli zero coupon (BOT) non hanno cedole: il guadagno arriva a scadenza.');
-            n.push('Rendimento cedolare: cedole del periodo sul valore attuale. Rendimento complessivo: cedole del periodo + plus/minusvalenza sul capitale (divisa per gli anni dal primo acquisto solo se superano 1; sotto un anno è la variazione reale; per i bond fino a scadenza), in % del valore di carico. Per i bond il bollo è sottratto solo nel netto e solo se è attiva la spunta «Includi bollo nei calcoli» della tabella bond; gli ETF non includono il bollo.');
+            if (ok.some(r => r.short)) n.push('⚠ Per qualche ETF lo storico ha meno cedole del previsto: la stima potrebbe essere sottostimata.');
+            if (bondList.length) n.push('Bond: cedole alle date di stacco (calcolate dalla scadenza), sul nominale posseduto. Rimborsi a scadenza e guadagni di capitale non sono inclusi.');
+            if (document.getElementById('fcBond').checked && curBonds().some(b => b.maturity > todayIso && (!b.freq || !b.rate))) n.push('I titoli zero coupon (BOT) non hanno cedole: il guadagno arriva a scadenza.');
+            if (isPastY) n.push('Il rendimento complessivo non è mostrato per gli anni passati: il capitale è valutato ai prezzi di oggi.');
+            n.push('Rendimento cedolare: cedole dell\'anno sul valore attuale. Rendimento complessivo: cedole dell\'anno + plus/minusvalenza sul capitale (divisa per gli anni dal primo acquisto solo se superano 1; sotto un anno è la variazione reale), in % del valore di carico. Per i bond il bollo è sottratto solo nel netto e solo se è attiva la spunta «Includi bollo nei calcoli»; gli ETF non includono il bollo.');
             n.push('Gli importi sono in euro; le cedole in valuta estera usano il cambio attuale.');
             notes.innerHTML = n.map(x => `<div>${escHtml(x)}</div>`).join('');
         }
