@@ -1741,6 +1741,8 @@
             document.getElementById('t-type').value = 'buy';
             document.getElementById('t-date').value = todayIso();
             ['t-qty', 't-price', 't-fee'].forEach(i => document.getElementById(i).value = '');
+            const cur = portfolio.find(x => x.id === tradesItemId);
+            if (cur && cur.currPrice > 0) document.getElementById('t-price').value = String(Number(cur.currPrice.toFixed(4))).replace('.', ',');
             document.getElementById('t-form-title').textContent = 'Nuova operazione';
             document.getElementById('t-submit').textContent = 'Aggiungi';
             document.getElementById('t-cancel').classList.add('hidden');
