@@ -633,7 +633,7 @@
             </div>
             <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm text-slate-800 dark:text-slate-200">
                 <dl id="trades-summary" class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs"></dl>
-                <form id="trades-form" onsubmit="saveTrade(event)" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 p-3 grid grid-cols-6 gap-2 text-xs">
+                <form id="trades-form" onsubmit="saveTrade(event)" oninput="updateTradePreview()" onchange="updateTradePreview()" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 p-3 grid grid-cols-6 gap-2 text-xs">
                     <input type="hidden" id="t-edit-id">
                     <div class="col-span-6 font-semibold text-slate-700 dark:text-slate-300" id="t-form-title">Nuova operazione</div>
                     <label class="col-span-3 sm:col-span-2"><span class="block mb-1 text-slate-600 dark:text-slate-400">Tipo</span>
@@ -646,6 +646,7 @@
                         <input type="text" inputmode="decimal" autocomplete="off" id="t-price" placeholder="66,82" class="w-full min-w-0 px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"></label>
                     <label class="col-span-2 sm:col-span-3"><span class="block mb-1 text-slate-600 dark:text-slate-400">Commissione (€, facoltativa)</span>
                         <input type="text" inputmode="decimal" autocomplete="off" id="t-fee" placeholder="0" class="w-full min-w-0 px-2 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none"></label>
+                    <div id="t-prev" class="col-span-6 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
                     <div class="col-span-6 flex justify-end gap-2 pt-1">
                         <button type="button" id="t-cancel" onclick="resetTradeForm()" class="hidden px-3 py-1.5 font-medium text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg">Annulla modifica</button>
                         <button type="submit" id="t-submit" class="px-4 py-1.5 font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm">Aggiungi</button>
@@ -1712,6 +1713,29 @@
             m.classList.add('hidden'); m.classList.remove('flex');
             tradesItemId = null;
         }
+        function updateTradePreview() {
+            const box = document.getElementById('t-prev');
+            if (!box) return;
+            const item = portfolio.find(x => x.id === tradesItemId);
+            const type = document.getElementById('t-type').value;
+            const qty = numIn('t-qty'), price = numIn('t-price'), fee = numIn('t-fee') ?? 0;
+            const tile = (k, v, cls) => `<div class="rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1.5"><div class="text-slate-500 dark:text-slate-400">${k}</div><div class="font-bold text-xs ${cls || 'text-slate-900 dark:text-white'}">${v}</div></div>`;
+            const ok = qty > 0 && price > 0 && isFinite(qty) && isFinite(price) && isFinite(fee) && fee >= 0;
+            if (!ok) { box.innerHTML = tile('Controvalore (quote × prezzo)', '—') + tile('Commissione', '—') + tile(type === 'buy' ? 'Totale da pagare' : 'Totale incassato (netto)', '—') + tile(type === 'buy' ? 'Nuovo prezzo medio' : 'Plusvalenza lorda', '—'); return; }
+            const gross = qty * price, total = type === 'buy' ? gross + fee : gross - fee;
+            const editId = document.getElementById('t-edit-id').value;
+            const others = item ? item.trades.filter(t => t.id !== editId) : [];
+            const pos = computePosition(others);
+            let last;
+            if (type === 'buy') {
+                const nq = pos.shares + qty, navg = nq > 0 ? (pos.cost + gross + fee) / nq : 0;
+                last = tile('Nuovo prezzo medio', fmtPrice(navg) + ' €');
+            } else {
+                const real = qty * (price - pos.avg) - fee;
+                last = tile('Plusvalenza lorda', (pos.shares > 0 ? fmtCurrency(real) : '—'), pos.shares > 0 ? (real >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400') : '');
+            }
+            box.innerHTML = tile('Controvalore (quote × prezzo)', fmtCurrency(gross)) + tile('Commissione', fmtCurrency(fee)) + tile(type === 'buy' ? 'Totale da pagare' : 'Totale incassato (netto)', fmtCurrency(total)) + last;
+        }
         function resetTradeForm() {
             document.getElementById('t-edit-id').value = '';
             document.getElementById('t-type').value = 'buy';
@@ -1720,6 +1744,7 @@
             document.getElementById('t-form-title').textContent = 'Nuova operazione';
             document.getElementById('t-submit').textContent = 'Aggiungi';
             document.getElementById('t-cancel').classList.add('hidden');
+            updateTradePreview();
         }
         function renderTrades() {
             const item = portfolio.find(e => e.id === tradesItemId);
@@ -1791,6 +1816,7 @@
             document.getElementById('t-form-title').textContent = t.date ? 'Modifica operazione' : 'Modifica saldo iniziale (aggiungi la data se la conosci)';
             document.getElementById('t-submit').textContent = 'Salva modifica';
             document.getElementById('t-cancel').classList.remove('hidden');
+            updateTradePreview();
             document.getElementById('t-qty').focus();
         }
         function deleteTrade(tid) {
